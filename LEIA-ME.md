@@ -1,4 +1,4 @@
-# Pestana Zero — cifras fáceis para violão
+# Palco Cifras — cifras fáceis para violão
 
 App web instalável (PWA). Funciona sem internet depois da primeira abertura. As cifras ficam salvas só no aparelho.
 

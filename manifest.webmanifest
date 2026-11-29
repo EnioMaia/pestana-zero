@@ -1,7 +1,7 @@
 {
-  "name": "Pestana Zero — cifras fáceis",
-  "short_name": "Pestana Zero",
-  "description": "Cifras de violão com tom, capo e simplificação automática de acordes, modo palco e controle por pedal, fone e gestos.",
+  "name": "Palco Cifras",
+  "short_name": "Palco Cifras",
+  "description": "Suas cifras de violão com tom, capo e acordes simplificados, modo palco, gravação e controle por pedal, fone e gestos.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",

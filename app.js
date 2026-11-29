@@ -1,4 +1,4 @@
-/* Pestana Zero — interface, modo palco, controles e ferramentas */
+/* Palco Cifras — interface, modo palco, controles e ferramentas */
 {
 'use strict';
 const P = window.PZ;
@@ -177,9 +177,9 @@ const MENU = () => [
 function openDrawer() {
   const d = $('#drawer'), cur = (location.hash.slice(1).split('-')[0]) || 'lib';
   const user = typeof SY !== 'undefined' && SY.user;
-  $('.dpanel', d).innerHTML = `<div class="dhead"><img src="icon.svg" alt=""><div class="grow"><b>Pestana Zero</b><small>${user ? esc(user.email || 'Conta conectada') : 'Cifras só neste aparelho'}</small></div><button class="ib" data-dx aria-label="Fechar menu">${I('close')}</button></div>`
+  $('.dpanel', d).innerHTML = `<div class="dhead"><img src="icon.svg" alt=""><div class="grow"><b>Palco Cifras</b><small>${user ? esc(user.email || 'Conta conectada') : 'Cifras só neste aparelho'}</small></div><button class="ib" data-dx aria-label="Fechar menu">${I('close')}</button></div>`
     + MENU().map(([sec, items]) => `<div class="dsec">${sec}</div>` + items.map((it, i) => `<button class="ditem${it[2] === cur && !it[3] && !(it[2] === 'lib' && libSort === 'fav') ? ' on' : ''}" data-go="${sec}|${i}">${I(it[0])}<span>${esc(it[1])}</span>${I('next', 'dchev')}</button>`).join('')).join('')
-    + `<div class="dfoot">Pestana Zero · versão ${isNative() ? 'Android ' : 'web '}__PZ_VERSION__</div>`;
+    + `<div class="dfoot">Palco Cifras · versão ${isNative() ? 'Android ' : 'web '}__PZ_VERSION__</div>`;
   d.hidden = false; $('#menuBtn').setAttribute('aria-expanded', 'true');
   ovOpen('drawer', () => { d.hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); });
   d.onclick = e => {
@@ -566,7 +566,7 @@ function viewImport(pre, edit) {
       <p><a class="btn pri" id="bm" href="#" draggable="true">♪ Salvar cifra</a> <button class="btn" id="cpbm">Copiar código</button></p>
       <p class="muted">Se arrastar não funcionar: crie um favorito qualquer, edite e cole o código no lugar do endereço.</p>
       <h3>No Android: compartilhar</h3>
-      <p>Instale o app (Ajustes › Instalar). No Cifra Club, selecione o texto da cifra, toque em <b>Compartilhar</b> e escolha <b>Pestana Zero</b>.</p>
+      <p>Instale o app (Ajustes › Instalar). No Cifra Club, selecione o texto da cifra, toque em <b>Compartilhar</b> e escolha <b>Palco Cifras</b>.</p>
       <h3>No iPhone: copiar e colar</h3>
       <p>Selecione a cifra, copie e cole na aba <b>Colar</b>. O app separa acordes e letra sozinho.</p>
       <p class="muted">Uma música por vez, para uso pessoal. As cifras ficam só no seu aparelho.</p></div>
@@ -733,7 +733,7 @@ function loadStageSong() {
   sh.scrollTop = 0; ST.pos = 0;
   $('#stTitle').textContent = s.title;
   updHud();
-  if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist || 'Pestana Zero', album: 'Modo palco' }); } catch (e) {}
+  if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist || 'Palco Cifras', album: 'Modo palco' }); } catch (e) {}
 }
 function speedPx() {
   const s = cur, sh = $('#stSheet');
@@ -1080,9 +1080,9 @@ function viewConfig() {
       <h3>Limpeza</h3>
       <div class="row wrapr"><button class="btn" id="bDup">${I('sets')} Remover cifras repetidas</button><button class="btn danger" id="bWipe">${I('trash')} Apagar toda a biblioteca</button></div></div>
     <div class="cfg" id="c-install"><h2>${I('phone')} Instalar o app</h2>
-      ${installEvt ? '<button class="btn pri" id="inst">Instalar Pestana Zero</button>' : ''}
+      ${installEvt ? '<button class="btn pri" id="inst">Instalar Palco Cifras</button>' : ''}
       <p><b>Android (Chrome):</b> menu ⋮ › <i>Instalar app</i> ou <i>Adicionar à tela inicial</i>.<br><b>iPhone (Safari):</b> botão Compartilhar › <i>Adicionar à Tela de Início</i>.<br><b>Computador (Chrome ou Edge):</b> ícone de instalar na barra de endereço.</p></div>
-    <p class="muted center">Pestana Zero · versão ${isNative() ? 'Android ' : 'web '}__PZ_VERSION__</p></section>`;
+    <p class="muted center">Palco Cifras · versão ${isNative() ? 'Android ' : 'web '}__PZ_VERSION__</p></section>`;
   bindAccount();
   $$('[data-learn]').forEach(b => b.onclick = () => { LEARN = b.dataset.learn; nativeCapture(true); const l = $('#learn'); l.querySelector('b').textContent = ACTIONS[LEARN]; l.hidden = false; });
   $$('[data-rk]').forEach(b => b.onclick = () => { const [a, k] = b.dataset.rk.split('|'); s.keys[a] = s.keys[a].filter(x => x !== k); save(); viewConfig(); });
@@ -1109,7 +1109,7 @@ function viewConfig() {
     if (!ok || ok.trim().toUpperCase() !== 'APAGAR') return toast('Nada foi apagado');
     removeSongs(D.songs.map(s => s.id)); D.setlists = []; save(); toast('Biblioteca apagada');
   };
-  $('#bExp').onclick = () => download('pestana-zero-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ app: 'pestana-zero', v: 1, songs: D.songs, setlists: D.setlists }, null, 1));
+  $('#bExp').onclick = () => download('palco-cifras-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ app: 'pestana-zero', v: 1, songs: D.songs, setlists: D.setlists }, null, 1));
   $('#bImp').onchange = async e => { const f = e.target.files[0]; if (!f) return; const n = importBackup(await f.text()); save(); toast(n + ' música(s) importada(s)'); };
   const ib = $('#inst'); if (ib) ib.onclick = () => { installEvt.prompt(); installEvt = null; };
 }
@@ -1539,7 +1539,7 @@ async function nativeShareBlob(blob, name) {
     if (i === 0) await FS.writeFile({ path: name, data: b64, directory: 'CACHE' }); else await FS.appendFile({ path: name, data: b64, directory: 'CACHE' });
   }
   const { uri } = await FS.getUri({ path: name, directory: 'CACHE' });
-  await SH.share({ title: RC.song ? RC.song.title : 'Pestana Zero', files: [uri], dialogTitle: 'Compartilhar vídeo' });
+  await SH.share({ title: RC.song ? RC.song.title : 'Palco Cifras', files: [uri], dialogTitle: 'Compartilhar vídeo' });
 }
 function recUpd() {
   $('#recGo').textContent = RC.rec ? '■ Parar' : '● Gravar';

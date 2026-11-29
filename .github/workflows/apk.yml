@@ -24,7 +24,7 @@ jobs:
           sed -i "s/__PZ_VERSION__/1.0.${{ github.run_number }}/" www/app.js
           npm init -y >/dev/null
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
-          npx cap init "Pestana Zero" br.com.pestanazero --web-dir=www
+          npx cap init "Palco Cifras" br.com.pestanazero --web-dir=www
           npx cap add android
       - name: Permissões, teclas nativas e ícone
         run: |
@@ -34,7 +34,7 @@ jobs:
           grep -q CAMERA $M
           python3 - <<'PY'
           p='app/src/main/AndroidManifest.xml'; s=open(p).read()
-          f='''<intent-filter android:label="Pestana Zero">
+          f='''<intent-filter android:label="Palco Cifras">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
@@ -76,16 +76,16 @@ jobs:
           GRADLE
           cd build && npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../../pestana-zero.apk
-          keytool -printcert -jarfile ../../pestana-zero.apk | grep -q "Pestana Zero"
+          cp app/build/outputs/apk/debug/app-debug.apk ../../palco-cifras.apk
+          keytool -printcert -jarfile ../../palco-cifras.apk | grep -q "Pestana Zero"
       - uses: actions/upload-artifact@v4
         with:
-          name: pestana-zero-apk
-          path: pestana-zero.apk
+          name: palco-cifras-apk
+          path: palco-cifras.apk
       - name: Publicar na página de Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Pestana Zero 1.0.${{ github.run_number }}
-          body: "Baixe o arquivo pestana-zero.apk no celular Android e abra para instalar (permita instalar de fontes desconhecidas)."
-          files: pestana-zero.apk
+          name: Palco Cifras 1.0.${{ github.run_number }}
+          body: "Baixe o arquivo palco-cifras.apk no celular Android e abra para instalar (permita instalar de fontes desconhecidas)."
+          files: palco-cifras.apk

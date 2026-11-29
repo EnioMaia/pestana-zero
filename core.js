@@ -1,4 +1,4 @@
-/* Pestana Zero — núcleo musical (sem DOM). Leitura de cifra, transposição,
+/* Palco Cifras — núcleo musical (sem DOM). Leitura de cifra, transposição,
    dicionário de acordes de violão, dificuldade, simplificação e capo. */
 (function (root) {
 'use strict';
