@@ -172,6 +172,22 @@ body.staged{overflow:hidden}
 .bv{font-size:11px;font-weight:700;white-space:nowrap}.bl{font-size:11px;color:var(--mute);white-space:nowrap}
 .rank{margin:0;padding-left:22px}.rank li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.rank a{font-weight:600}.rank span{color:var(--mute);font-size:14px;white-space:nowrap}
 .note-ins{background:var(--sec);border-radius:12px;padding:12px 14px}
+.recm{position:fixed;inset:0;z-index:58;background:#000;color:#fff}
+.recm[hidden]{display:none}
+#recCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#recCam{display:none}
+.recprompt{position:absolute;left:0;right:0;top:0;height:46%;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) max(4vw,14px) 40vh;font-family:'JetBrains Mono',monospace;line-height:1.5;background:linear-gradient(rgba(0,0,0,.72),rgba(0,0,0,.55) 85%,rgba(0,0,0,0));color:#fff}
+.recprompt .ln.cl{color:#ff9157}.recprompt .ln.sec,.recprompt .lbl,.recprompt .stend{color:#d9cfc4}.recprompt .ln.note{background:rgba(255,255,255,.12);color:#fff}
+.recmark{position:absolute;left:0;width:6px;top:calc(46% * .42 - 12px);height:24px;background:#ff9157;border-radius:0 4px 4px 0}
+.rechud{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.6))}
+.rechud .btn{background:rgba(20,16,14,.75);border-color:rgba(255,255,255,.25);color:#fff}.rechud .btn.on{border-color:#ff9157;color:#ff9157}
+.rechud .btn.pri{background:#ff9157;color:#1d120b}.rechud .btn.danger{background:#e03131;border-color:#e03131;color:#fff}
+.reccount{position:absolute;inset:0;display:none;place-items:center;font-size:140px;font-weight:800;text-shadow:0 4px 30px rgba(0,0,0,.6);pointer-events:none}.reccount.on{display:grid}
+.rectime{position:absolute;top:calc(46% + 10px);right:14px;background:#e03131;color:#fff;font-weight:800;padding:4px 10px;border-radius:999px}
+.recdone[hidden],#recLive[hidden]{display:none}
+.recdone .btn{background:#2a221d;color:#fff;border-color:#4a3f37}.recdone .btn.pri{background:#ff9157;color:#1d120b;border-color:#ff9157}.recdone .btn.ghost{background:transparent;border-color:transparent}
+.recdone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:#16120f}
+.recdone video{max-height:62vh;max-width:100%;border-radius:14px;background:#000}.recdone .muted{color:#cfc4b8;text-align:center;max-width:480px}
 @media(max-width:760px){ .syncp{margin-left:auto} .top nav a{padding:8px 6px;font-size:12px}
  .top nav{position:fixed;left:0;right:0;bottom:0;margin:0;justify-content:space-around;background:var(--panel);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:30}
  .top{backdrop-filter:none;background:var(--bg)}
@@ -211,6 +227,28 @@ body.staged{overflow:hidden}
     <div class="grp"><span class="gl">Ajuste</span><button class="btn sq" data-s="a-">−</button><b class="val" id="stAdj"></b><button class="btn sq" data-s="a+">+</button></div>
     <div class="grp"><button class="btn sm" data-s="metro">Metrônomo</button><button class="btn sm" data-s="cal" aria-label="Calibrar olhar">👁 Calibrar</button></div>
     <div class="grp"><button class="btn sm" data-s="ps" id="stPrevS">‹ Anterior</button><button class="btn sm" data-s="ns" id="stNextS">Próxima ›</button></div>
+  </div>
+</div>
+<div id="rec" class="recm" hidden>
+  <canvas id="recCanvas" width="720" height="1280"></canvas>
+  <video id="recCam" playsinline muted></video>
+  <div id="recLive">
+    <div id="recPrompt" class="recprompt"></div>
+    <div class="recmark"></div>
+    <div id="recCount" class="reccount"></div>
+    <span id="recTime" class="rectime" hidden>0:00</span>
+    <div class="rechud">
+      <button class="btn sq" data-r="close" aria-label="Fechar">✕</button>
+      <button class="btn sm" data-r="flip" id="recFlip">⟲ Câmera</button>
+      <button class="btn sm on" data-r="ov" id="recOv">Letra no vídeo</button>
+      <button class="btn sm" data-r="scroll" id="recScroll">▶ Rolagem</button>
+      <button class="btn pri big" data-r="go" id="recGo">● Gravar</button>
+    </div>
+  </div>
+  <div id="recDone" class="recdone" hidden>
+    <video id="recVideo" controls playsinline></video>
+    <p id="recFmt" class="muted"></p>
+    <div class="row wrapr"><button class="btn pri big" data-r="share">Compartilhar (Instagram…)</button><button class="btn" data-r="save">Salvar</button><button class="btn" data-r="again">Regravar</button><button class="btn ghost" data-r="close">Fechar</button></div>
   </div>
 </div>
 <video id="cam" playsinline muted></video>

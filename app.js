@@ -207,7 +207,7 @@ function viewSong(s) {
   cur = s; s.used = Date.now(); save();
   main.innerHTML = `<section class="wrap song">
     <div class="head"><div><a class="back" href="#lib">‹ Biblioteca</a><h1>${esc(s.title)}</h1><p class="sub">${esc(s.artist)}</p></div>
-      <button class="btn pri big" id="goStage">▶ Modo palco</button></div>
+      <div class="row wrapr"><button class="btn big" id="goRec">🎥 Gravar cantando</button><button class="btn pri big" id="goStage">▶ Modo palco</button></div></div>
     <div class="bar" role="toolbar" aria-label="Ajustes da cifra">
       <div class="grp"><span class="gl">Tom</span><button class="btn sq" data-a="t-">−</button><b id="vKey" class="val"></b><button class="btn sq" data-a="t+">+</button></div>
       <div class="grp"><span class="gl">Capo</span><button class="btn sq" data-a="c-">−</button><b id="vCapo" class="val"></b><button class="btn sq" data-a="c+">+</button></div>
@@ -252,6 +252,7 @@ function viewSong(s) {
   $('#best').onclick = () => showBest(s, draw);
   $('#sheet').onclick = e => { const c = e.target.closest('.ch'); if (c) chordPop(c, s, draw); };
   $('#goStage').onclick = () => openStage([s.id], 0);
+  $('#goRec').onclick = () => openRec(s);
   $('#addSet').onclick = () => addToSet(s);
   $('#resetOv').onclick = () => { s.overrides = {}; draw(); toast('Trocas manuais desfeitas'); };
   $('#del').onclick = async () => { if (await modal({ title: 'Excluir esta cifra?', body: esc(s.title) + ' sai da biblioteca e dos repertórios.', ok: 'Excluir', danger: true })) {
@@ -570,13 +571,14 @@ function learnKey(id) {
 }
 function keyAct(id, alt) {
   const a = Object.keys(S().keys).find(k => S().keys[k].includes(id) || (alt && S().keys[k].includes(alt)));
+  if (a && RC.open) { if (a === 'toggle') { RC.rec ? recStop() : recStart(); } else if (a === 'next' || a === 'prev') { const pr = $('#recPrompt'); pr.scrollBy({ top: (a === 'next' ? 1 : -1) * pr.clientHeight * 0.5, behavior: 'smooth' }); } return true; }
   if (a && (ST.open || location.hash.startsWith('#song'))) { act(a); return true; }
   return false;
 }
 document.addEventListener('keydown', e => {
   if (LEARN) { e.preventDefault(); return learnKey(keyId(e)); }
   if (e.target.closest('input,textarea,select') || !$('#modal').hidden) return;
-  if (e.key === 'Escape') { if (!$('#pop').hidden) return $('#pop').hidden = true; if (ST.open) return closeStage(); }
+  if (e.key === 'Escape') { if (!$('#pop').hidden) return $('#pop').hidden = true; if (RC.open && !RC.rec) return closeRec(); if (ST.open) return closeStage(); }
   if (keyAct(keyId(e), e.key)) e.preventDefault();
 });
 /* App Android (APK): teclas de volume e botões de mídia chegam do código nativo */
@@ -1064,6 +1066,155 @@ function viewInsights() {
   main.onclick = e => { const b = e.target.closest('[data-play]'); if (b && location.hash === '#insights') strum(b.dataset.play.split(',').map(v => v === '' ? null : +v)); };
 }
 
+/* ================= Gravar vídeo cantando (teleprompter) ================= */
+const RC = { open: false, song: null, cam: null, mic: null, facing: 'user', raf: 0, mr: null, chunks: [], rec: false, t0: 0, scroll: false, pos: 0, last: 0, blob: null, mime: '', overlay: true };
+const RW = 720, RH = 1280;
+function recMime() {
+  const opts = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return (window.MediaRecorder && opts.find(m => MediaRecorder.isTypeSupported(m))) || '';
+}
+async function openRec(s) {
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Este aparelho não permite gravar vídeo pelo app');
+  RC.song = s; RC.open = true; RC.blob = null; RC.pos = 0; RC.scroll = false;
+  const el = $('#rec'); el.hidden = false; document.body.classList.add('staged');
+  $('#recDone').hidden = true; $('#recLive').hidden = false;
+  const pr = $('#recPrompt'); pr.style.fontSize = Math.round(S().font * 1.05) + 'px';
+  pr.innerHTML = P.renderSheet(s.text, s) + '<div class="stend">fim</div>'; pr.scrollTop = 0;
+  $('#recOv').classList.toggle('on', RC.overlay);
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => RC.wake = w).catch(() => {}); } catch (e) {}
+  nativeCapture(true);
+  await recStartCam();
+  recUpd();
+}
+async function recStartCam() {
+  recStopStreams();
+  try {
+    RC.cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: RC.facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    RC.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 }, video: false });
+    const v = $('#recCam'); v.srcObject = RC.cam; await v.play();
+    cancelAnimationFrame(RC.raf); RC.raf = requestAnimationFrame(recDraw);
+  } catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Sem permissão para câmera ou microfone' : 'Não consegui abrir a câmera'); }
+}
+function recStopStreams() {
+  [RC.cam, RC.mic].forEach(st => { try { st && st.getTracks().forEach(t => t.stop()); } catch (e) {} });
+  RC.cam = RC.mic = null;
+}
+function closeRec() {
+  if (RC.rec) recStop();
+  RC.open = false; cancelAnimationFrame(RC.raf); recStopStreams();
+  $('#rec').hidden = true; document.body.classList.remove('staged');
+  try { RC.wake && RC.wake.release(); } catch (e) {}
+  nativeCapture(false);
+}
+function recCurrentLines() {
+  const pr = $('#recPrompt'), r = pr.getBoundingClientRect(), mark = r.top + r.height * 0.42;
+  const ls = $$('.ln.ly', pr); let best = null, bd = 1e9;
+  ls.forEach(l => { const b = l.getBoundingClientRect(); const d = Math.abs((b.top + b.bottom) / 2 - mark); if (d < bd) { bd = d; best = l; } });
+  if (!best) return null;
+  const prev = best.previousElementSibling;
+  return { ly: best.textContent.trim(), ch: prev && prev.classList.contains('cl') ? prev.textContent.replace(/\s+$/, '') : '' };
+}
+function recDraw(ts) {
+  if (!RC.open) return;
+  RC.raf = requestAnimationFrame(recDraw);
+  const c = $('#recCanvas'), g = c.getContext('2d'), v = $('#recCam');
+  if (v.readyState >= 2) {
+    const vw = v.videoWidth, vh = v.videoHeight, sc = Math.max(RW / vw, RH / vh), dw = vw * sc, dh = vh * sc;
+    g.save();
+    if (RC.facing === 'user') { g.translate(RW, 0); g.scale(-1, 1); }
+    g.drawImage(v, (RW - dw) / 2, (RH - dh) / 2, dw, dh);
+    g.restore();
+  } else { g.fillStyle = '#16120f'; g.fillRect(0, 0, RW, RH); }
+  if (RC.overlay) {
+    const cur = recCurrentLines();
+    if (cur && cur.ly) {
+      const pad = 26, maxW = RW - pad * 4, ch = cur.ch.replace(/\s+$/, ''), lines = [ch, cur.ly].filter(Boolean);
+      const cols = Math.max(...lines.map(l => l.length));
+      let fs = 40; g.font = `700 ${fs}px "JetBrains Mono", monospace`;
+      while (g.measureText('M'.repeat(cols)).width > maxW && fs > 18) { fs -= 1; g.font = `700 ${fs}px "JetBrains Mono", monospace`; }
+      const lh = fs * 1.35, boxH = lines.length * lh + pad, y0 = RH * 0.62, w = Math.min(RW - pad * 2, g.measureText('M'.repeat(cols)).width + pad * 2), x0 = (RW - w) / 2;
+      g.fillStyle = 'rgba(16,12,10,.66)'; g.beginPath(); if (g.roundRect) g.roundRect(x0, y0, w, boxH, 20); else g.rect(x0, y0, w, boxH); g.fill();
+      let y = y0 + pad / 2 + fs;
+      if (ch) { g.fillStyle = '#ff9157'; g.fillText(ch, x0 + pad, y); y += lh; }
+      g.fillStyle = '#ffffff'; g.fillText(cur.ly, x0 + pad, y);
+    }
+  }
+  if (RC.scroll) {
+    const pr = $('#recPrompt'), dt = RC.last ? Math.min(0.1, (ts - RC.last) / 1000) : 0;
+    if (Math.abs(pr.scrollTop - RC.pos) > 6) RC.pos = pr.scrollTop;
+    const lh = parseFloat(getComputedStyle(pr).fontSize) * 1.5, s = RC.song;
+    RC.pos += (2 * lh / ((s.bpl || 8) * 60 / (s.bpm || 80))) * dt; pr.scrollTop = RC.pos;
+  }
+  RC.last = ts;
+  if (RC.rec) { const t = Math.floor((Date.now() - RC.t0) / 1000); $('#recTime').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+}
+async function recStart() {
+  if (!RC.cam || !RC.mic) { await recStartCam(); if (!RC.cam) return; }
+  RC.mime = recMime();
+  if (!RC.mime) return toast('Este aparelho não grava vídeo pelo navegador');
+  const cd = $('#recCount');
+  for (const n of [3, 2, 1]) { cd.textContent = n; cd.classList.add('on'); await new Promise(r => setTimeout(r, 800)); }
+  cd.classList.remove('on');
+  const stream = $('#recCanvas').captureStream(30);
+  RC.mic.getAudioTracks().forEach(t => stream.addTrack(t));
+  RC.chunks = [];
+  RC.mr = new MediaRecorder(stream, { mimeType: RC.mime, videoBitsPerSecond: 5e6, audioBitsPerSecond: 160000 });
+  RC.mr.ondataavailable = e => { if (e.data && e.data.size) RC.chunks.push(e.data); };
+  RC.mr.onstop = recFinish;
+  RC.mr.start(1000); RC.rec = true; RC.t0 = Date.now(); RC.scroll = true; RC.last = 0;
+  recUpd();
+}
+function recStop() { if (RC.mr && RC.mr.state !== 'inactive') RC.mr.stop(); RC.rec = false; RC.scroll = false; recUpd(); }
+function recFinish() {
+  RC.blob = new Blob(RC.chunks, { type: RC.mime.split(';')[0] });
+  const sec = Math.round((Date.now() - RC.t0) / 1000);
+  if (RC.song && sec >= 20) logEv('play', RC.song.id, { sec, level: RC.song.level || 0, capo: RC.song.capo || 0, barres: 0, rec: 1 });
+  const v = $('#recVideo'); if (v.src) URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(RC.blob);
+  $('#recLive').hidden = true; $('#recDone').hidden = false;
+  $('#recFmt').textContent = /mp4/.test(RC.mime) ? 'Vídeo em MP4, pronto para o Instagram.' : 'Este aparelho gravou em WebM. O Instagram pode recusar esse formato: se acontecer, use um app de edição para converter.';
+}
+const recName = () => ((RC.song && RC.song.title) || 'gravacao').replace(/[^\wÀ-ÿ-]+/g, '-').slice(0, 40) + (/mp4/.test(RC.mime) ? '.mp4' : '.webm');
+async function recShare() {
+  if (!RC.blob) return;
+  const file = new File([RC.blob], recName(), { type: RC.blob.type });
+  try {
+    if (isNative() && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) return await nativeShareBlob(RC.blob, recName());
+    if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: RC.song && RC.song.title });
+    download(recName(), RC.blob, RC.blob.type); toast('Vídeo salvo. Abra o Instagram e escolha da galeria.');
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('Não consegui compartilhar: ' + ((e && e.message) || '')); }
+}
+async function nativeShareBlob(blob, name) {
+  const FS = window.Capacitor.Plugins.Filesystem, SH = window.Capacitor.Plugins.Share;
+  toast('Preparando o vídeo…');
+  const CH = 3 * 1024 * 1024;
+  for (let i = 0; i < blob.size; i += CH) {
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob.slice(i, i + CH)); });
+    if (i === 0) await FS.writeFile({ path: name, data: b64, directory: 'CACHE' }); else await FS.appendFile({ path: name, data: b64, directory: 'CACHE' });
+  }
+  const { uri } = await FS.getUri({ path: name, directory: 'CACHE' });
+  await SH.share({ title: RC.song ? RC.song.title : 'Pestana Zero', files: [uri], dialogTitle: 'Compartilhar vídeo' });
+}
+function recUpd() {
+  $('#recGo').textContent = RC.rec ? '■ Parar' : '● Gravar';
+  $('#recGo').classList.toggle('danger', RC.rec);
+  $('#recScroll').textContent = RC.scroll ? '❚❚ Rolagem' : '▶ Rolagem';
+  $('#recTime').hidden = !RC.rec;
+  $('#recFlip').disabled = RC.rec;
+}
+function bindRec() {
+  $('#rec').addEventListener('click', e => {
+    const b = e.target.closest('[data-r]'); if (!b) return;
+    const k = b.dataset.r;
+    if (k === 'close') { if (RC.rec) return toast('Pare a gravação primeiro'); closeRec(); }
+    if (k === 'go') RC.rec ? recStop() : recStart();
+    if (k === 'scroll') { RC.scroll = !RC.scroll; RC.last = 0; recUpd(); }
+    if (k === 'flip') { RC.facing = RC.facing === 'user' ? 'environment' : 'user'; recStartCam(); }
+    if (k === 'ov') { RC.overlay = !RC.overlay; b.classList.toggle('on', RC.overlay); }
+    if (k === 'share') recShare();
+    if (k === 'save') { if (RC.blob) { download(recName(), RC.blob, RC.blob.type); toast(isNative() ? 'Use Compartilhar para salvar no aparelho' : 'Vídeo baixado'); } }
+    if (k === 'again') { $('#recDone').hidden = true; $('#recLive').hidden = false; $('#recPrompt').scrollTop = 0; RC.pos = 0; recUpd(); }
+  });
+}
 /* ================= Compartilhar (Android) e início ================= */
 function handleShare() {
   const q = new URLSearchParams(location.search);
@@ -1075,6 +1226,7 @@ function handleShare() {
 }
 $('#learn').onclick = e => { if (e.target.closest('[data-cancel]')) { LEARN = null; $('#learn').hidden = true; nativeCapture(ST.open); } };
 bindStage();
+bindRec();
 if (!handleShare()) route();
 /* APK: texto que chegou pelo "Compartilhar" do Android */
 function openShared(d) {
