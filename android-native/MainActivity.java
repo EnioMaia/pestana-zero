@@ -1,6 +1,8 @@
 package br.com.pestanazero;
 
+import android.content.Intent;
 import android.os.Bundle;
+import com.getcapacitor.JSObject;
 import android.view.KeyEvent;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.Plugin;
@@ -12,6 +14,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
    para o app enquanto o modo palco ou a tela "+ Botão" estiverem abertos. */
 public class MainActivity extends BridgeActivity {
     static volatile boolean capture = false;
+    static volatile JSObject pendingShare = null;
 
     @CapacitorPlugin(name = "PzKeys")
     public static class PzKeys extends Plugin {
@@ -20,12 +23,44 @@ public class MainActivity extends BridgeActivity {
             capture = Boolean.TRUE.equals(call.getBoolean("on", false));
             call.resolve();
         }
+
+        @PluginMethod
+        public void getShare(PluginCall call) {
+            JSObject r = pendingShare != null ? pendingShare : new JSObject();
+            pendingShare = null;
+            call.resolve(r);
+        }
+    }
+
+    /* Texto recebido pelo "Compartilhar" do Android */
+    private void readShare(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+        if (text == null) { CharSequence cs = intent.getCharSequenceExtra(Intent.EXTRA_TEXT); if (cs != null) text = cs.toString(); }
+        if (text == null || text.trim().isEmpty()) return;
+        String title = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+        JSObject o = new JSObject();
+        o.put("text", text);
+        o.put("title", title == null ? "" : title);
+        pendingShare = o;
+        intent.setAction(Intent.ACTION_MAIN);
+        if (bridge != null && bridge.getWebView() != null) {
+            bridge.triggerWindowJSEvent("pzshare", o.toString());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        readShare(intent);
     }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PzKeys.class);
         super.onCreate(savedInstanceState);
+        readShare(getIntent());
     }
 
     @Override

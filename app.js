@@ -1018,6 +1018,18 @@ function handleShare() {
 $('#learn').onclick = e => { if (e.target.closest('[data-cancel]')) { LEARN = null; $('#learn').hidden = true; nativeCapture(ST.open); } };
 bindStage();
 if (!handleShare()) route();
+/* APK: texto que chegou pelo "Compartilhar" do Android */
+function openShared(d) {
+  if (!d || !d.text) return;
+  const text = String(d.text), url = /^\s*https?:\/\/\S+\s*$/.test(text);
+  location.hash = 'import';
+  setTimeout(() => {
+    if (url) { viewImport({ title: d.title || '' }); toast('Chegou só o link. Selecione o texto da cifra e compartilhe a seleção.'); }
+    else viewImport({ title: d.title || '', text });
+  }, 50);
+}
+window.addEventListener('pzshare', e => { let d = e.detail || e; if (typeof e.data === 'string') { try { d = JSON.parse(e.data); } catch (x) {} } else if (e.text) d = { text: e.text, title: e.title }; openShared(d); try { const k = PzKeys(); if (k) k.getShare(); } catch (x) {} });
+try { const k = PzKeys(); if (k) k.getShare().then(openShared).catch(() => {}); } catch (e) {}
 SYNC_READY = true;
 initAuth();
 if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(() => {});
