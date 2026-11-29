@@ -43,8 +43,8 @@ public class MainActivity extends BridgeActivity {
         + "var m=x.responseText.match(new RegExp('<pre[^]*?</pre>','gi'));if(m){m.sort(function(a,b){return b.length-a.length});h=m[0]}}catch(e){}"
         + "if(!h||h.replace(new RegExp('<[^>]+>','g'),'').length<40){var ps=[].slice.call(document.querySelectorAll('pre'));if(!ps.length)return '';"
         + "ps.sort(function(a,b){return b.textContent.length-a.textContent.length});if(ps[0].textContent.length<40)return '';h=ps[0].outerHTML}"
-        + "var ar='';[].forEach.call(document.querySelectorAll('script[type=\"application/ld+json\"]'),function(s){try{var j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name}catch(e){}});"
-        + "return JSON.stringify({ar:ar,h:'<title>'+document.title.replace(new RegExp('<','g'),'')+'</title>'+h});})()";
+        + "var ar='',bc=[];[].forEach.call(document.querySelectorAll('script[type=\"application/ld+json\"]'),function(s){try{var j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name;if(j.itemListElement)bc=j.itemListElement.map(function(i){return i.name||(i.item&&i.item.name)||''})}catch(e){}});"
+        + "return JSON.stringify({ar:ar,bc:bc,h:'<title>'+document.title.replace(new RegExp('<','g'),'')+'</title>'+h});})()";
 
     int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
     int sysBar(String name) { int id = getResources().getIdentifier(name, "dimen", "android"); return id > 0 ? getResources().getDimensionPixelSize(id) : 0; }
@@ -126,9 +126,9 @@ public class MainActivity extends BridgeActivity {
 
         /* Abre a página da cifra num navegador interno invisível (igual ao Chrome) e lê o bloco da cifra */
         private static final String EXTRACT = "(function(){var ps=[].slice.call(document.querySelectorAll('pre'));if(!ps.length)return '';"
-            + "var p=ps.sort(function(a,b){return b.textContent.length-a.textContent.length})[0];if(p.textContent.length<20)return '';var ar='';"
-            + "[].forEach.call(document.querySelectorAll('script[type=\"application/ld+json\"]'),function(s){try{var j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name}catch(e){}});"
-            + "return JSON.stringify({ar:ar,h:'<title>'+document.title.replace(/</g,'')+'</title>'+p.outerHTML});})()";
+            + "var p=ps.sort(function(a,b){return b.textContent.length-a.textContent.length})[0];if(p.textContent.length<20)return '';var ar='',bc=[];"
+            + "[].forEach.call(document.querySelectorAll('script[type=\"application/ld+json\"]'),function(s){try{var j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name;if(j.itemListElement)bc=j.itemListElement.map(function(i){return i.name||(i.item&&i.item.name)||''})}catch(e){}});"
+            + "return JSON.stringify({ar:ar,bc:bc,h:'<title>'+document.title.replace(/</g,'')+'</title>'+p.outerHTML});})()";
 
         @PluginMethod
         public void fetchCifra(PluginCall call) {

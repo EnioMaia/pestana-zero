@@ -243,7 +243,7 @@ function route() {
     try {
       const d = JSON.parse(h.slice(7)); history.replaceState(null, '', '#import');
       if (d.h && d.v !== 3) setTimeout(() => toast('Dica: arraste de novo o botão "Salvar cifra" (aba Do Cifra Club). A versão nova evita linhas quebradas no celular.'), 2500);
-      if (d.h) { const r = P.parseCifraClub(d.h) || {}; if (!r.text) toast('Não achei a cifra nessa página'); return viewImport({ title: r.title, artist: d.ar || r.artist, key: r.key, text: r.text }); }
+      if (d.h) { const r = P.parseCifraClub(d.h) || {}; if (!r.text) toast('Não achei a cifra nessa página'); const ar = d.ar || r.artist; return viewImport({ title: r.title, artist: ar, key: r.key, text: r.text, genre: genreFrom(d.bc, ar, r.title) }); }
       if (!d.c) toast('A cifra veio vazia. Arraste de novo o botão "Salvar cifra" (aba Do Cifra Club): ele foi atualizado.');
       return viewImport({ title: d.t, artist: d.ar, key: d.k, text: d.c });
     } catch (e) { return viewImport(); }
@@ -279,11 +279,40 @@ function fitSheet(el, base) {
 let fitT; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { const s = $('#sheet'); if (s) fitSheet(s, S().font); if (ST.open) fitSheet($('#stSheet'), Math.round(S().font * 1.25)); }, 150); });
 
 /* ================= Biblioteca ================= */
+function removeSongs(ids) {
+  const set = new Set(ids);
+  D.songs = D.songs.filter(x => !set.has(x.id));
+  D.setlists.forEach(l => l.items = l.items.filter(i => !set.has(i)));
+  D.deleted = (D.deleted || []).concat(ids).slice(-2000);
+  save();
+}
 async function deleteSong(s) {
   if (!await modal({ title: 'Excluir esta cifra?', body: esc(s.title) + ' sai da biblioteca e dos repertórios.', ok: 'Excluir', danger: true })) return false;
-  D.songs = D.songs.filter(x => x.id !== s.id); D.setlists.forEach(l => l.items = l.items.filter(i => i !== s.id)); save(); toast('Cifra excluída'); return true;
+  removeSongs([s.id]); toast('Cifra excluída'); return true;
 }
-let libQ = '', libSort = 'recent';
+let libQ = '', libSort = 'recent', libGroup = 'artist', libStyle = '';
+const STYLES = ['Rock', 'MPB', 'Sertanejo', 'Gospel', 'Forró', 'Pagode', 'Samba', 'Pop', 'Reggae', 'Bossa Nova', 'Axé', 'Funk', 'Rap', 'Romântico', 'Infantil', 'Folclore', 'Instrumental', 'Internacional'];
+/* estilo vindo da trilha de navegação do site (ex.: Cifra Club › Rock › Legião Urbana) */
+function genreFrom(bc, artist, title) {
+  if (!Array.isArray(bc)) return '';
+  const skip = new Set([norm(artist), norm(title), 'cifra club', 'cifras', 'inicio', 'home', 'cifra', 'cifras.com.br', 'letras', 'ultimate guitar', 'artistas', 'musicas']);
+  const c = bc.map(x => String(x || '').trim()).filter(x => x && x.length < 30 && !skip.has(norm(x)));
+  if (!c.length) return '';
+  const hit = c.find(x => STYLES.some(s => norm(s) === norm(x))); if (hit) return STYLES.find(s => norm(s) === norm(hit));
+  return c[0].replace(/^./, m => m.toUpperCase());
+}
+/* sem estilo: herda de outra música do mesmo artista */
+function styleFor(artist, genre) { if (genre) return genre; const o = D.songs.find(s => s.genre && norm(s.artist) === norm(artist)); return o ? o.genre : ''; }
+function setStyle(songs, g) { songs.forEach(s => s.genre = g); save(); }
+function pickStyle(title, cb) {
+  const present = [...new Set(D.songs.map(s => s.genre).filter(Boolean))];
+  const all = [...new Set(present.concat(STYLES))];
+  openPop(`<div class="pbox menu"><h3>${esc(title)}</h3><div class="stylegrid">${all.map(g => `<button class="chipb" data-st="${esc(g)}">${esc(g)}</button>`).join('')}<button class="chipb" data-st="__other">Outro…</button><button class="chipb ghost" data-st="">Sem estilo</button></div></div>`, async e => {
+    const b = e.target.closest('[data-st]');
+    if (b) { let g = b.dataset.st; closePop(); if (g === '__other') { await new Promise(r => setTimeout(r, 120)); g = await modal({ title: 'Nome do estilo', input: '', ok: 'Salvar' }); if (g == null) return; } setTimeout(() => cb(g.trim()), 80); return; }
+    if (e.target === $('#pop')) closePop();
+  });
+}
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const KEY_ORDER = ['C', 'Cm', 'C#', 'C#m', 'D', 'Dm', 'Eb', 'Ebm', 'E', 'Em', 'F', 'Fm', 'F#', 'F#m', 'G', 'Gm', 'G#', 'G#m', 'A', 'Am', 'Bb', 'Bbm', 'B', 'Bm'];
 function songKeyLabel(s) { const k = realKey(s) || P.guessKey(s.text); const p = k && P.parseChord(k); return p ? P.nm(p.root) + (/^m/.test(p.key) && p.key !== 'maj7' ? 'm' : '') : ''; }
@@ -293,19 +322,20 @@ function folders(kind) {
   D.songs.forEach(s => {
     let id, name;
     if (kind === 'artist') { name = (s.artist || '').trim() || 'Sem artista'; id = norm(name); }
+    else if (kind === 'genre') { name = s.genre || 'Sem estilo'; id = norm(name); }
     else { name = songKeyLabel(s) || 'Sem tom'; id = name; }
     if (!map.has(id)) map.set(id, { id, name, songs: [] });
     const f = map.get(id); f.songs.push(s);
     if (kind === 'artist' && /[A-ZÀ-Ú]/.test(name) && !/[A-ZÀ-Ú]/.test(f.name)) f.name = name;
   });
   const arr = [...map.values()];
-  if (kind === 'artist') arr.sort((a, b) => (a.name === 'Sem artista') - (b.name === 'Sem artista') || a.name.localeCompare(b.name, 'pt'));
+  if (kind === 'artist' || kind === 'genre') arr.sort((a, b) => (/^Sem /.test(a.name)) - (/^Sem /.test(b.name)) || a.name.localeCompare(b.name, 'pt'));
   else arr.sort((a, b) => { const ia = KEY_ORDER.indexOf(a.name), ib = KEY_ORDER.indexOf(b.name); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
   return arr;
 }
 function songCard(s) {
   return `<div class="card cardx"><a class="kb" href="#song-${s.id}" tabindex="-1" aria-hidden="true">${esc((s.capo ? P.transposeTok(realKey(s), -s.capo) : realKey(s)) || '♪')}</a><a class="cl-link" href="#song-${s.id}"><span class="ct">${esc(s.title)}</span><span class="ca">${esc(s.artist || '—')}</span>
-      <span class="chips">${s.key ? `<span class="chip">Tom ${esc(realKey(s))}</span>` : ''}${s.capo ? `<span class="chip">Capo ${s.capo}</span>` : ''}${s.level ? `<span class="chip ok">Facilitada</span>` : ''}</span></a>
+      <span class="chips">${s.key ? `<span class="chip">Tom ${esc(realKey(s))}</span>` : ''}${s.capo ? `<span class="chip">Capo ${s.capo}</span>` : ''}${s.genre ? `<span class="chip">${esc(s.genre)}</span>` : ''}${s.level ? `<span class="chip ok">Facilitada</span>` : ''}</span></a>
       <span class="cacts"><button class="ib fav${s.fav ? ' on' : ''}" data-fav="${s.id}" aria-label="${s.fav ? 'Tirar dos favoritos' : 'Favoritar'}" aria-pressed="${!!s.fav}">${I('heart')}</button><button class="ib del" data-del="${s.id}" aria-label="Excluir">${I('trash')}</button></span></div>`;
 }
 function sortSongs(l) {
@@ -321,35 +351,40 @@ function bindCardActions(el, redraw) {
 }
 function folderTile(kind, f) {
   const initials = f.songs.slice(0, 3).map(s => `<i>${esc((s.title || '?').trim()[0] || '?')}</i>`).join('');
-  return `<button class="card folder" data-folder="${esc(kind + ':' + f.id)}"><span class="fic">${kind === 'key' ? `<b>${esc(f.name === 'Sem tom' ? '?' : f.name)}</b>` : I('folder')}</span>
+  return `<button class="card folder" data-folder="${esc(kind + ':' + f.id)}"><span class="fic">${kind === 'key' ? `<b>${esc(f.name === 'Sem tom' ? '?' : f.name)}</b>` : I(kind === 'genre' ? 'music' : 'folder')}</span>
     <span class="fname">${esc(kind === 'key' && f.name !== 'Sem tom' ? 'Tom de ' + f.name : f.name)}</span><span class="fcount">${f.songs.length} música${f.songs.length === 1 ? '' : 's'}</span><span class="fmini">${initials}</span></button>`;
 }
 function viewLib() {
-  const mode = S().libGroup || 'list', favN = D.songs.filter(s => s.fav).length;
+  const mode = libGroup, favN = D.songs.filter(s => s.fav).length;
   main.innerHTML = `<section class="wrap">
     <div class="head"><div><p class="eyebrow">${D.songs.length} cifra${D.songs.length === 1 ? '' : 's'}${favN ? ' · ' + favN + ' favorita' + (favN === 1 ? '' : 's') : ''}</p><h1>Biblioteca</h1></div><div class="row">${isNative() ? `<button class="btn acc newb" id="libBrowse">${I('globe')} Navegar e importar</button>` : ''}<a class="btn pri newb" href="#import">${I('plus')} Nova cifra</a></div></div>
     ${isNative() ? `<button class="btn acc browseb" id="libBrowse2">${I('globe')} Navegar nos sites de cifra e importar</button>` : ''}
     <div class="libtools"><span class="search">${I('search')}<input id="q" class="in" type="search" placeholder="Buscar música ou artista" value="${esc(libQ)}" aria-label="Buscar"></span>
-      <div class="seg" id="lgrp" role="tablist" aria-label="Organizar"><button data-g="list">${I('sets')} Lista</button><button data-g="artist">${I('folder')} Artistas</button><button data-g="key">${I('music')} Tons</button></div>
+      <div class="seg" id="lgrp" role="tablist" aria-label="Organizar"><button data-g="artist">${I('folder')} Artistas</button><button data-g="genre">${I('music')} Estilos</button><button data-g="key">${I('key')} Tons</button><button data-g="list">${I('sets')} Lista</button></div>
       <select id="sort" class="in" aria-label="Ordenar"><option value="fav">♥ Favoritas</option><option value="recent">Recentes</option><option value="title">Título</option><option value="artist">Artista</option></select></div>
+    <div id="stylebar" class="stylebar"></div>
     <div id="list" class="cards"></div></section>`;
   $('#sort').value = libSort;
   $$('#lgrp button').forEach(b => b.classList.toggle('on', b.dataset.g === mode));
   const draw = () => {
-    const q = norm(libQ), m = S().libGroup || 'list';
+    const q = norm(libQ), m = libGroup;
     $('#sort').hidden = m !== 'list' && !q;
+    const present = [...new Set(D.songs.map(s => s.genre).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt'));
+    if (libStyle && !present.includes(libStyle)) libStyle = '';
+    $('#stylebar').innerHTML = m === 'list' && present.length ? [`<button class="chipb${libStyle ? '' : ' on'}" data-sty="">Todos os estilos</button>`].concat(present.map(g => `<button class="chipb${g === libStyle ? ' on' : ''}" data-sty="${esc(g)}">${esc(g)}</button>`)).join('') : '';
     if (m !== 'list' && !q) {
       const fs = folders(m);
       $('#list').innerHTML = fs.length ? fs.map(f => folderTile(m, f)).join('') : `<div class="empty">${I('folder')}<p>Sua biblioteca está vazia.</p><a class="btn pri" href="#import">Importar uma cifra</a></div>`;
       return;
     }
-    let l = D.songs.filter(s => norm(s.title + ' ' + s.artist).includes(q) && (libSort !== 'fav' || s.fav || q));
+    let l = D.songs.filter(s => norm(s.title + ' ' + s.artist + ' ' + (s.genre || '')).includes(q) && (libSort !== 'fav' || s.fav || q) && (!libStyle || s.genre === libStyle || q));
     $('#list').innerHTML = l.length ? sortSongs(l).map(songCard).join('')
       : `<div class="empty">${I('music')}<p>${libSort === 'fav' && D.songs.length ? 'Nenhuma favorita ainda. Toque no coração de uma cifra para marcar.' : D.songs.length ? 'Nada encontrado com essa busca.' : 'Sua biblioteca está vazia.'}</p><a class="btn pri" href="#import">Importar uma cifra</a></div>`;
   };
   bindCardActions($('#list'), draw);
   [$('#libBrowse'), $('#libBrowse2')].forEach(b => b && (b.onclick = () => openCifraBrowser()));
-  $('#lgrp').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S().libGroup = b.dataset.g; save(); $$('#lgrp button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  $('#lgrp').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; libGroup = b.dataset.g; $$('#lgrp button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  $('#stylebar').onclick = e => { const b = e.target.closest('[data-sty]'); if (!b) return; libStyle = b.dataset.sty; draw(); };
   $('#q').oninput = e => { libQ = e.target.value; draw(); };
   $('#sort').onchange = e => { libSort = e.target.value; draw(); };
   draw();
@@ -359,13 +394,24 @@ function viewFolder(ref) {
   const f = folders(kind).find(x => x.id === id);
   if (!f) return viewLib();
   const title = kind === 'key' && f.name !== 'Sem tom' ? 'Tom de ' + f.name : f.name;
-  main.innerHTML = `<section class="wrap"><a class="back" href="#lib">${I('back')} ${kind === 'artist' ? 'Artistas' : 'Tons'}</a>
-    <div class="head"><div><p class="eyebrow">${f.songs.length} música${f.songs.length === 1 ? '' : 's'}</p><h1>${esc(title)}</h1></div>
-      ${f.songs.length > 1 ? `<button class="btn pri" id="playAll">${I('play')} Tocar todas</button>` : ''}</div>
+  libGroup = kind;
+  main.innerHTML = `<section class="wrap"><a class="back" href="#lib">${I('back')} ${kind === 'artist' ? 'Artistas' : kind === 'genre' ? 'Estilos' : 'Tons'}</a>
+    <div class="sh-row"><div class="sh-title"><p class="eyebrow">${f.songs.length} música${f.songs.length === 1 ? '' : 's'}</p><h1>${esc(title)}</h1></div>
+      <div class="sh-acts"><button class="ib" id="fMore" aria-label="Opções da pasta">${I('more')}</button></div></div>
+    <div class="cta">${f.songs.length > 1 ? `<button class="btn pri big" id="playAll">${I('play')} Tocar todas</button>` : ''}</div>
     <div id="list" class="cards"></div></section>`;
   const draw = () => { const g = folders(kind).find(x => x.id === id); if (!g) { location.hash = 'lib'; return; } $('#list').innerHTML = sortSongs(g.songs.slice()).map(songCard).join(''); };
   bindCardActions($('#list'), draw); draw();
   const pa = $('#playAll'); if (pa) pa.onclick = () => openStage(sortSongs(f.songs.slice()).map(s => s.id), 0);
+  $('#fMore').onclick = () => { const g = folders(kind).find(x => x.id === id); if (!g) return; sheetMenu(title, [
+    ['play', 'Tocar todas no modo palco', () => openStage(sortSongs(g.songs.slice()).map(s => s.id), 0)],
+    ['listplus', 'Criar repertório com esta pasta', () => { const l = { id: uid(), name: title, items: sortSongs(g.songs.slice()).map(s => s.id) }; D.setlists.push(l); save(); toast('Repertório "' + title + '" criado'); location.hash = 'set-' + l.id; }],
+    ...(kind !== 'genre' ? [['music', 'Definir estilo de todas', () => pickStyle('Estilo de ' + title, st => { setStyle(g.songs, st); toast(st ? 'Estilo ' + st + ' definido' : 'Estilo removido'); draw(); })]] : []),
+    ['trash', `Excluir as ${g.songs.length} música${g.songs.length === 1 ? '' : 's'} desta pasta`, async () => {
+      if (!await modal({ title: `Excluir ${g.songs.length} música${g.songs.length === 1 ? '' : 's'}?`, body: 'Todas as cifras da pasta <b>' + esc(title) + '</b> saem da biblioteca e dos repertórios. Isso não pode ser desfeito.', ok: 'Excluir todas', danger: true })) return;
+      removeSongs(g.songs.map(s => s.id)); toast(g.songs.length + ' cifra' + (g.songs.length === 1 ? ' excluída' : 's excluídas')); location.hash = 'lib';
+    }, 'danger']
+  ]); };
 }
 
 /* ================= Música ================= */
@@ -426,6 +472,7 @@ function viewSong(s) {
   $('#more').onclick = () => sheetMenu(s.title, [
     ['edit', 'Editar cifra', () => { location.hash = 'edit-' + s.id; }],
     ['listplus', 'Adicionar a um repertório', () => addToSet(s)],
+    ['music', s.genre ? 'Estilo: ' + s.genre : 'Definir estilo musical', () => pickStyle('Estilo de ' + s.title, g => { s.genre = g; D.songs.forEach(o => { if (!o.genre && g && norm(o.artist) === norm(s.artist)) o.genre = g; }); save(); toast(g ? 'Estilo ' + g : 'Estilo removido'); })],
     ...(Object.keys(s.overrides || {}).length ? [['undo', 'Desfazer trocas manuais de acordes', () => { s.overrides = {}; draw(); toast('Trocas manuais desfeitas'); }]] : []),
     ['trash', 'Excluir cifra', async () => { if (await deleteSong(s)) location.hash = 'lib'; }, 'danger']
   ]);
@@ -506,7 +553,7 @@ function chordPop(el, s, redraw) {
 /* ================= Importar / editar ================= */
 function viewImport(pre, edit) {
   const appUrl = location.href.split('#')[0].split('?')[0];
-  const bm = `javascript:(async()=>{const A=${JSON.stringify(appUrl)};const w=window.open('about:blank','_blank');let h='';try{const t=await (await fetch(location.href,{credentials:'include'})).text();const m=t.match(/<pre[\\s\\S]*?<\\/pre>/gi);if(m)h=m.sort((a,b)=>b.length-a.length)[0]}catch(e){}if(!h){const ps=[...document.querySelectorAll('pre')];if(!ps.length){if(w)w.close();alert('Abra a página de uma cifra primeiro.');return}h=ps.sort((a,b)=>b.textContent.length-a.textContent.length)[0].outerHTML}let ar='';document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{const j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name}catch(e){}});const u=A+'#import:'+encodeURIComponent(JSON.stringify({v:3,ar,h:'<title>'+document.title.replace(/</g,'')+'</title>'+h}));if(w)w.location.href=u;else location.href=u})()`;
+  const bm = `javascript:(async()=>{const A=${JSON.stringify(appUrl)};const w=window.open('about:blank','_blank');let h='';try{const t=await (await fetch(location.href,{credentials:'include'})).text();const m=t.match(/<pre[\\s\\S]*?<\\/pre>/gi);if(m)h=m.sort((a,b)=>b.length-a.length)[0]}catch(e){}if(!h){const ps=[...document.querySelectorAll('pre')];if(!ps.length){if(w)w.close();alert('Abra a página de uma cifra primeiro.');return}h=ps.sort((a,b)=>b.textContent.length-a.textContent.length)[0].outerHTML}let ar='',bc=[];document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{const j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name;if(j.itemListElement)bc=j.itemListElement.map(i=>i.name||(i.item&&i.item.name)||'')}catch(e){}});const u=A+'#import:'+encodeURIComponent(JSON.stringify({v:3,ar,bc,h:'<title>'+document.title.replace(/</g,'')+'</title>'+h}));if(w)w.location.href=u;else location.href=u})()`;
   const s = edit || {};
   const v = pre || {};
   main.innerHTML = `<section class="wrap narrow">
@@ -531,7 +578,9 @@ function viewImport(pre, edit) {
       <div class="grid2"><label>Música<input class="in" id="fT" required value="${esc(s.title || v.title || '')}"></label>
         <label>Artista<input class="in" id="fA" value="${esc(s.artist || v.artist || '')}"></label>
         <label>Tom original<input class="in" id="fK" placeholder="ex.: G, Am" value="${esc(s.key || v.key || '')}"></label>
-        <label>Andamento (BPM)<input class="in" id="fB" type="number" min="30" max="240" value="${esc(s.bpm || v.bpm || 80)}"></label></div>
+        <label>Andamento (BPM)<input class="in" id="fB" type="number" min="30" max="240" value="${esc(s.bpm || v.bpm || 80)}"></label>
+        <label>Estilo musical<input class="in" id="fG" list="styleList" placeholder="ex.: Rock, MPB, Sertanejo" value="${esc(s.genre || v.genre || '')}"></label></div>
+      <datalist id="styleList">${[...new Set(D.songs.map(x => x.genre).filter(Boolean).concat(STYLES))].map(g => `<option value="${esc(g)}">`).join('')}</datalist>
       <label>Cifra <span class="muted">— acordes em cima da letra. Linhas com &gt; viram anotação; [Refrão] vira seção.</span>
         <textarea id="fX" class="in mono" rows="16" spellcheck="false" placeholder="Cole aqui a cifra copiada">${esc(s.text || v.text || '')}</textarea></label>
       ${edit ? '' : `<label class="tg"><input type="checkbox" id="fClean" ${S().cleanDefault ? 'checked' : ''}> Só a música: sem tablaturas, afinação e anotações (dá para mudar depois)</label>`}
@@ -539,7 +588,8 @@ function viewImport(pre, edit) {
       <div class="row end"><button class="btn pri big" type="submit">${edit ? 'Salvar alterações' : 'Salvar na biblioteca'}</button></div></form></section>`;
   const det = () => { const r = P.prepareImport($('#fX').value, {}); $('#det').textContent = $('#fX').value.trim() ? `${r.chordLines} linha${r.chordLines === 1 ? '' : 's'} de acordes reconhecida${r.chordLines === 1 ? '' : 's'}${r.meta.key ? ' · tom provável ' + r.meta.key : ''}` : ''; };
   $('#fX').oninput = () => { const v = $('#fX').value; if (!edit && P.CC_URL.test(v) && ccNative()) { $('#fL').value = v.trim(); $('#fX').value = ''; $('#fLgo').click(); } det(); }; det();
-  const fillForm = r => { if (!$('#fT').value) $('#fT').value = r.title; if (!$('#fA').value) $('#fA').value = r.artist; if (r.key && !$('#fK').value) $('#fK').value = r.key; $('#fX').value = r.text; det(); };
+  const fillForm = r => { if (!$('#fT').value) $('#fT').value = r.title; if (!$('#fA').value) $('#fA').value = r.artist; if (r.key && !$('#fK').value) $('#fK').value = r.key; if (!$('#fG').value) $('#fG').value = styleFor(r.artist, r.genre); $('#fX').value = r.text; det(); };
+  $('#fA').addEventListener('change', () => { if (!$('#fG').value) $('#fG').value = styleFor($('#fA').value, ''); });
   if (!edit) {
     $('#fLgo').onclick = async () => { const u = $('#fL').value.trim(); if (!P.CC_URL.test(u)) return toast('Cole um link do Cifra Club'); const b = $('#fLgo'); b.disabled = true; await importFromLink(u, fillForm); b.disabled = false; };
     if (v.link) { $('#fL').value = v.link; setTimeout(() => $('#fLgo').click(), 100); }
@@ -566,8 +616,9 @@ function viewImport(pre, edit) {
     const meta = { title: $('#fT').value.trim(), artist: $('#fA').value.trim(), key: $('#fK').value.trim(), bpm: +$('#fB').value || 80 };
     const r = P.prepareImport($('#fX').value, meta);
     if (!r.text.trim()) return toast('Cole a cifra antes de salvar');
-    if (edit) { Object.assign(edit, { title: r.meta.title || 'Sem título', artist: r.meta.artist, key: r.meta.key, bpm: r.meta.bpm, text: r.text }); save(); location.hash = 'song-' + edit.id; }
-    else { const ns = newSong({ title: r.meta.title || 'Sem título', artist: r.meta.artist || '', key: r.meta.key || '', bpm: r.meta.bpm || 80, text: r.text, clean: !!($('#fClean') && $('#fClean').checked) });
+    const genre = $('#fG').value.trim();
+    if (edit) { Object.assign(edit, { title: r.meta.title || 'Sem título', artist: r.meta.artist, key: r.meta.key, bpm: r.meta.bpm, text: r.text, genre }); save(); location.hash = 'song-' + edit.id; }
+    else { const ns = newSong({ title: r.meta.title || 'Sem título', artist: r.meta.artist || '', key: r.meta.key || '', bpm: r.meta.bpm || 80, text: r.text, genre: styleFor(r.meta.artist, genre), clean: !!($('#fClean') && $('#fClean').checked) });
       S().cleanDefault = ns.clean;
       D.songs.push(ns); save(); toast('Cifra salva'); location.hash = 'song-' + ns.id; }
   };
@@ -582,6 +633,7 @@ async function fetchCifraClub(url) {
     const r = d && d.h ? P.parseCifraClub(d.h) : null;
     if (!r || !r.text.trim()) throw new Error('Não achei a cifra nessa página');
     if (d.ar) r.artist = d.ar;
+    r.genre = genreFrom(d.bc, r.artist, r.title);
     return r;
   }
   const res = await window.Capacitor.Plugins.CapacitorHttp.get({ url, headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', Accept: 'text/html' }, responseType: 'text' });
@@ -1023,8 +1075,10 @@ function viewConfig() {
       <p class="muted">Funciona melhor com o aparelho parado no pedestal, rosto iluminado e a menos de 1 metro. Calibre o olhar pelo botão 👁 no modo palco. Precisa de internet só na primeira vez, para baixar o reconhecimento facial.</p></div>
     <div class="cfg" id="c-look"><h2>${I('palette')} Aparência</h2><div class="grid2"><label>Tema<select class="in" id="cTheme">${opt('auto', s.theme, 'Igual ao aparelho')}${opt('dark', s.theme, 'Escuro')}${opt('light', s.theme, 'Claro')}</select></label>
       <label>Tamanho da letra<input class="in" type="number" id="cFont" min="12" max="34" value="${s.font}"></label></div></div>
-    <div class="cfg" id="c-backup"><h2>${I('box')} Backup</h2><p class="muted">Suas cifras ficam só neste aparelho. Exporte para guardar ou passar para outro aparelho.</p>
-      <div class="row wrapr"><button class="btn pri" id="bExp">Exportar backup</button><label class="btn">Importar backup<input type="file" id="bImp" accept=".json,application/json" hidden></label></div></div>
+    <div class="cfg" id="c-backup"><h2>${I('box')} Backup e limpeza</h2><p class="muted">${SY.user ? 'Suas cifras estão salvas na sua conta. O backup é uma cópia extra em arquivo.' : 'Suas cifras ficam só neste aparelho. Exporte para guardar ou passar para outro aparelho.'}</p>
+      <div class="row wrapr"><button class="btn pri" id="bExp">Exportar backup</button><label class="btn">Importar backup<input type="file" id="bImp" accept=".json,application/json" hidden></label></div>
+      <h3>Limpeza</h3>
+      <div class="row wrapr"><button class="btn" id="bDup">${I('sets')} Remover cifras repetidas</button><button class="btn danger" id="bWipe">${I('trash')} Apagar toda a biblioteca</button></div></div>
     <div class="cfg" id="c-install"><h2>${I('phone')} Instalar o app</h2>
       ${installEvt ? '<button class="btn pri" id="inst">Instalar Pestana Zero</button>' : ''}
       <p><b>Android (Chrome):</b> menu ⋮ › <i>Instalar app</i> ou <i>Adicionar à tela inicial</i>.<br><b>iPhone (Safari):</b> botão Compartilhar › <i>Adicionar à Tela de Início</i>.<br><b>Computador (Chrome ou Edge):</b> ícone de instalar na barra de endereço.</p></div>
@@ -1041,6 +1095,20 @@ function viewConfig() {
   $('#cPrev').onchange = e => { s.camPreview = e.target.checked; save(); };
   $('#cTheme').onchange = e => { s.theme = e.target.value; save(); applyTheme(); };
   $('#cFont').onchange = e => { s.font = Math.max(12, Math.min(34, +e.target.value || 18)); save(); };
+  $('#bDup').onclick = async () => {
+    const seen = new Map(), drop = [];
+    sortSongs(D.songs.slice()).sort((x, y) => (y.fav ? 1 : 0) - (x.fav ? 1 : 0) || (y.used || y.added) - (x.used || x.added)).forEach(s => { const k = norm(s.title) + '|' + norm(s.artist); if (seen.has(k)) drop.push(s); else seen.set(k, s); });
+    if (!drop.length) return toast('Nenhuma cifra repetida');
+    if (!await modal({ title: `Remover ${drop.length} repetida${drop.length === 1 ? '' : 's'}?`, body: 'Fica uma cópia de cada música (a favorita ou a mais usada): ' + drop.slice(0, 6).map(s => esc(s.title)).join(', ') + (drop.length > 6 ? '…' : ''), ok: 'Remover', danger: true })) return;
+    removeSongs(drop.map(s => s.id)); toast(drop.length + ' repetida' + (drop.length === 1 ? ' removida' : 's removidas'));
+  };
+  $('#bWipe').onclick = async () => {
+    if (!D.songs.length) return toast('A biblioteca já está vazia');
+    if (!await modal({ title: `Apagar todas as ${D.songs.length} cifras?`, body: 'A biblioteca e os repertórios ficam vazios' + (SY.user ? ', também na sua conta e nos outros aparelhos' : '') + '. Isso não pode ser desfeito. Se quiser, exporte um backup antes.', ok: 'Continuar', danger: true })) return;
+    const ok = await modal({ title: 'Tem certeza?', body: 'Digite APAGAR para confirmar.', input: '', ok: 'Apagar tudo', danger: true });
+    if (!ok || ok.trim().toUpperCase() !== 'APAGAR') return toast('Nada foi apagado');
+    removeSongs(D.songs.map(s => s.id)); D.setlists = []; save(); toast('Biblioteca apagada');
+  };
   $('#bExp').onclick = () => download('pestana-zero-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ app: 'pestana-zero', v: 1, songs: D.songs, setlists: D.setlists }, null, 1));
   $('#bImp').onchange = async e => { const f = e.target.files[0]; if (!f) return; const n = importBackup(await f.text()); save(); toast(n + ' música(s) importada(s)'); };
   const ib = $('#inst'); if (ib) ib.onclick = () => { installEvt.prompt(); installEvt = null; };
@@ -1121,7 +1189,12 @@ async function syncNow() {
     remote.forEach(r => {
       const k = recKey(r.kind, r.id), l = local[k];
       const lupd = l ? (l.dirty ? l.upd : (H[k + '#t'] || 0)) : (H[k + '#t'] || 0);
-      if (r.upd <= lupd && l) return;
+      if (!r.deleted && r.kind === 'song' && !l && (D.deleted || []).includes(r.id)) return;
+      // excluída neste aparelho depois da última sincronização: não baixa de novo (vira exclusão na etapa 3)
+      if (!l && H[k] && !r.deleted && r.upd <= (H[k + '#t'] || 0)) return;
+      // excluída em outro aparelho e nunca sincronizada aqui (ex.: músicas de exemplo): a exclusão vale
+      const tomb = r.deleted && l && !H[k];
+      if (r.upd <= lupd && l && !tomb) return;
       if (r.deleted) {
         if (r.kind === 'song') D.songs = D.songs.filter(s => s.id !== r.id);
         if (r.kind === 'setlist') D.setlists = D.setlists.filter(s => s.id !== r.id);
@@ -1137,6 +1210,7 @@ async function syncNow() {
     const now2 = localRecords();
     Object.keys(H).filter(k => !k.includes('#') && !now2[k]).forEach(k => { const [kind, ...rest] = k.split(':'); const id = rest.join(':'); const r = rmap[k];
       if (!r || !r.deleted) up.push({ user_id: uid, kind, id, data: {}, deleted: true, upd: now }); });
+    (D.deleted || []).forEach(id => { const k = recKey('song', id), r = rmap[k]; if (r && !r.deleted && !now2[k] && !up.some(u => u.kind === 'song' && u.id === id)) up.push({ user_id: uid, kind: 'song', id, data: {}, deleted: true, upd: now }); });
     for (let i = 0; i < up.length; i += 50) { const { error: e2 } = await sb.from('pz_items').upsert(up.slice(i, i + 50)); if (e2) throw e2; }
     // 4) histórico de prática
     const ev = D.events.filter(e => !e.p);
@@ -1511,11 +1585,12 @@ function importFromBrowser(d) {
   if (!r || !r.text.trim()) return say('Não achei a cifra nesta página', false);
   if (o.ar) r.artist = o.ar;
   const pr = P.prepareImport(r.text, { title: r.title, artist: r.artist, key: r.key });
+  const genre = styleFor(r.artist, genreFrom(o.bc, r.artist, r.title));
   const dup = D.songs.find(s => norm(s.title) === norm(pr.meta.title) && norm(s.artist) === norm(pr.meta.artist));
   if (dup) return say('Já está na biblioteca: ' + dup.title, false);
-  const ns = newSong({ title: pr.meta.title || 'Sem título', artist: pr.meta.artist || '', key: pr.meta.key || '', text: pr.text, clean: !!S().cleanDefault, src: d.url || '' });
+  const ns = newSong({ title: pr.meta.title || 'Sem título', artist: pr.meta.artist || '', key: pr.meta.key || '', text: pr.text, clean: !!S().cleanDefault, src: d.url || '', genre });
   D.songs.push(ns); save(); BR.count++;
-  say('✓ ' + ns.title + ' importada', true);
+  say('✓ ' + ns.title + ' importada' + (genre ? ' · ' + genre : ''), true);
 }
 function initBrowserBridge() {
   const K = PzKeys(); if (!K || !K.addListener) return;

@@ -127,6 +127,10 @@ label{display:block;font-weight:650;font-size:14px;margin:12px 0 0}label .in{mar
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 14px}
 /* biblioteca */
 .browsecta{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px;margin:-4px -4px 14px;border-radius:14px;background:var(--acc2)}.browsecta h3{margin-top:0}
+.stylebar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:2px 0 4px;padding-bottom:2px}.stylebar:empty{display:none}.stylebar::-webkit-scrollbar{display:none}
+.chipb{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 84%,transparent);border-radius:999px;min-height:36px;padding:0 14px;font-weight:650;font-size:14px;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.chipb.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}.chipb.ghost{color:var(--mute);border-style:dashed}
+.stylegrid{display:flex;flex-wrap:wrap;gap:8px;padding:4px 8px 8px}.stylegrid .chipb{min-height:42px;font-size:15px}
 .browseb{display:none;width:100%;margin-bottom:12px}
 @media(max-width:760px){.browseb{display:flex}}
 .libtools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
@@ -149,7 +153,8 @@ label{display:block;font-weight:650;font-size:14px;margin:12px 0 0}label .in{mar
 .fic svg{width:28px;height:28px}.fic b{font-family:'JetBrains Mono',monospace;font-size:19px}
 .fname{font-weight:750;font-size:17px;line-height:1.25}.fcount{color:var(--mute);font-size:13.5px}
 .fmini{display:flex;margin-top:6px}.fmini i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--sec);border:2px solid var(--panel);margin-right:-6px;text-transform:uppercase}
-@media(max-width:600px){.libtools .search{flex:1 1 100%}.libtools .seg{flex:1}.libtools .seg button{flex:1;justify-content:center}}
+@media(max-width:600px){.libtools .search{flex:1 1 100%}.libtools .seg{flex:1 1 100%}.libtools .seg button{flex:1;justify-content:center;padding:0 6px}.libtools select.in{flex:1 1 100%}}
+@media(max-width:430px){.libtools .seg svg{display:none}}
 /* música */
 .songhead{margin-bottom:16px}
 .sh-row{display:flex;align-items:flex-start;gap:8px}.sh-title{flex:1}
