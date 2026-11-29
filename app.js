@@ -595,7 +595,7 @@ function learnKey(id) {
 }
 function keyAct(id, alt) {
   const a = Object.keys(S().keys).find(k => S().keys[k].includes(id) || (alt && S().keys[k].includes(alt)));
-  if (a && RC.open) { if (a === 'toggle') { RC.rec ? recStop() : recStart(); } else if (a === 'next' || a === 'prev') { const pr = $('#recPrompt'); pr.scrollBy({ top: (a === 'next' ? 1 : -1) * pr.clientHeight * 0.5, behavior: 'smooth' }); } return true; }
+  if (a && RC.open) { if (a === 'toggle') { RC.rec ? recStop() : recStart(); } else if (a === 'next' || a === 'prev') recStep(a === 'next' ? 1 : -1); else if (a === 'faster' || a === 'slower') { RC.adj = Math.max(0.3, Math.min(3, (RC.adj || 1) * (a === 'faster' ? 1.1 : 1 / 1.1))); recUpd(); } return true; }
   if (a && (ST.open || location.hash.startsWith('#song'))) { act(a); return true; }
   return false;
 }
@@ -1103,7 +1103,8 @@ async function openRec(s) {
   const el = $('#rec'); el.hidden = false; document.body.classList.add('staged');
   $('#recDone').hidden = true; $('#recLive').hidden = false;
   const pr = $('#recPrompt'); pr.style.fontSize = Math.round(S().font * 1.05) + 'px';
-  pr.innerHTML = P.renderSheet(s.text, s) + '<div class="stend">fim</div>'; pr.scrollTop = 0;
+  pr.innerHTML = P.renderSheet(s.text, s) + '<div class="stend">fim</div>'; RC.adj = 1; RC.taps = [];
+  requestAnimationFrame(() => { recLayout(); pr.scrollTop = 0; RC.pos = 0; });
   $('#recOv').classList.toggle('on', RC.overlay);
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => RC.wake = w).catch(() => {}); } catch (e) {}
   nativeCapture(true);
@@ -1114,10 +1115,33 @@ async function recStartCam() {
   recStopStreams();
   try {
     RC.cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: RC.facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-    RC.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 }, video: false });
+    RC.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } }, video: false });
+    recAudioChain();
     const v = $('#recCam'); v.srcObject = RC.cam; await v.play();
     cancelAnimationFrame(RC.raf); RC.raf = requestAnimationFrame(recDraw);
   } catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Sem permissão para câmera ou microfone' : 'Não consegui abrir a câmera'); }
+}
+/* Tratamento do áudio: tira o grave de ruído, realça voz e violão, nivela, sobe o volume e segura os picos */
+const dbLin = db => Math.pow(10, db / 20);
+function recAudioChain() {
+  try { RC.audioNodes && RC.audioNodes.forEach(n => n.disconnect()); } catch (e) {}
+  const ctx = ac(), src = ctx.createMediaStreamSource(RC.mic);
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 75; hp.Q.value = 0.7;
+  const mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 320; mud.Q.value = 1; mud.gain.value = -2.5;
+  const pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 0.8; pres.gain.value = 2.5;
+  const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9000; air.gain.value = 2;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -28; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.006; comp.release.value = 0.25;
+  const gain = ctx.createGain(); gain.gain.value = dbLin(S().recGainDb != null ? S().recGainDb : 14);
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -1.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+  const an = ctx.createAnalyser(); an.fftSize = 2048;
+  const dest = ctx.createMediaStreamDestination();
+  src.connect(hp); hp.connect(mud); mud.connect(pres); pres.connect(air); air.connect(comp); comp.connect(gain); gain.connect(lim); lim.connect(dest); lim.connect(an);
+  RC.audioNodes = [src, hp, mud, pres, air, comp, gain, lim]; RC.gainNode = gain; RC.an = an; RC.dest = dest; RC.abuf = new Float32Array(an.fftSize); RC.peak = 0;
+}
+function recGain(d) {
+  const v = Math.max(0, Math.min(30, (S().recGainDb != null ? S().recGainDb : 14) + d)); S().recGainDb = v; save();
+  if (RC.gainNode) RC.gainNode.gain.setTargetAtTime(dbLin(v), ac().currentTime, 0.05);
+  $('#recGainV').textContent = '+' + v + ' dB';
 }
 function recStopStreams() {
   [RC.cam, RC.mic].forEach(st => { try { st && st.getTracks().forEach(t => t.stop()); } catch (e) {} });
@@ -1130,13 +1154,41 @@ function closeRec() {
   try { RC.wake && RC.wake.release(); } catch (e) {}
   nativeCapture(false);
 }
+/* Cada "par" = linha de acordes + linha de letra. A marca fica no topo do par atual. */
+function recPairs() {
+  const out = [];
+  $$('#recPrompt .ln').forEach(l => {
+    if (l.classList.contains('ly')) { const p = l.previousElementSibling; out.push({ top: p && p.classList.contains('cl') ? p : l, ly: l, ch: p && p.classList.contains('cl') ? p : null }); }
+    else if (l.classList.contains('cl') && !(l.nextElementSibling && l.nextElementSibling.classList.contains('ly'))) out.push({ top: l, ly: null, ch: l });
+  });
+  return out;
+}
+function recMarkY() { const pr = $('#recPrompt'); return pr.getBoundingClientRect().top + (RC.mk || 0); }
+function recCurIndex(ps) { const m = recMarkY() + 6; let idx = 0; ps.forEach((p, i) => { if (p.top.getBoundingClientRect().top <= m) idx = i; }); return idx; }
 function recCurrentLines() {
-  const pr = $('#recPrompt'), r = pr.getBoundingClientRect(), mark = r.top + r.height * 0.42;
-  const ls = $$('.ln.ly', pr); let best = null, bd = 1e9;
-  ls.forEach(l => { const b = l.getBoundingClientRect(); const d = Math.abs((b.top + b.bottom) / 2 - mark); if (d < bd) { bd = d; best = l; } });
-  if (!best) return null;
-  const prev = best.previousElementSibling;
-  return { ly: best.textContent.trim(), ch: prev && prev.classList.contains('cl') ? prev.textContent.replace(/\s+$/, '') : '' };
+  const ps = recPairs(); if (!ps.length) return null;
+  const p = ps[recCurIndex(ps)];
+  return { ly: p.ly ? p.ly.textContent.trim() : '', ch: p.ch ? p.ch.textContent.replace(/\s+$/, '') : '' };
+}
+function recAlign(pair, smooth) {
+  const pr = $('#recPrompt'), y = pair.top.getBoundingClientRect().top - recMarkY();
+  const top = Math.max(0, pr.scrollTop + y); pr.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' }); RC.pos = top; RC.hold = performance.now() + 600;
+}
+function recStep(dir) {
+  const ps = recPairs(); if (!ps.length) return;
+  const base = performance.now() < (RC.hold || 0) && RC.idx != null ? RC.idx : recCurIndex(ps);
+  const i = Math.max(0, Math.min(ps.length - 1, base + dir));
+  recAlign(ps[i], true); RC.idx = i;
+  if (RC.rec && dir > 0) {
+    // aprende o seu ritmo pelos avanços manuais
+    const now = performance.now(); RC.taps.push(now); RC.taps = RC.taps.slice(-6);
+    if (RC.taps.length >= 3) { const d = RC.taps.slice(1).map((t, k) => t - RC.taps[k]).sort((x, y) => x - y); const spl = d[Math.floor(d.length / 2)] / 1000;
+      if (spl > 0.8 && spl < 30) { RC.song.spl = Math.round(spl * 100) / 100; RC.adj = 1; save(); recUpd(); } }
+  }
+}
+function recLayout() {
+  const pr = $('#recPrompt'); RC.mk = Math.round(pr.clientHeight * 0.34);
+  pr.style.paddingTop = RC.mk + 'px'; $('#rec .recmark').style.top = (RC.mk - 2) + 'px';
 }
 function recDraw(ts) {
   if (!RC.open) return;
@@ -1156,7 +1208,7 @@ function recDraw(ts) {
       const cols = Math.max(...lines.map(l => l.length));
       let fs = 40; g.font = `700 ${fs}px "JetBrains Mono", monospace`;
       while (g.measureText('M'.repeat(cols)).width > maxW && fs > 18) { fs -= 1; g.font = `700 ${fs}px "JetBrains Mono", monospace`; }
-      const lh = fs * 1.35, boxH = lines.length * lh + pad, y0 = RH * 0.62, w = Math.min(RW - pad * 2, g.measureText('M'.repeat(cols)).width + pad * 2), x0 = (RW - w) / 2;
+      const lh = fs * 1.35, boxH = lines.length * lh + pad, y0 = RH * 0.5, w = Math.min(RW - pad * 2, g.measureText('M'.repeat(cols)).width + pad * 2), x0 = (RW - w) / 2;
       g.fillStyle = 'rgba(16,12,10,.66)'; g.beginPath(); if (g.roundRect) g.roundRect(x0, y0, w, boxH, 20); else g.rect(x0, y0, w, boxH); g.fill();
       let y = y0 + pad / 2 + fs;
       if (ch) { g.fillStyle = '#ff9157'; g.fillText(ch, x0 + pad, y); y += lh; }
@@ -1167,9 +1219,15 @@ function recDraw(ts) {
     const pr = $('#recPrompt'), dt = RC.last ? Math.min(0.1, (ts - RC.last) / 1000) : 0;
     if (Math.abs(pr.scrollTop - RC.pos) > 6) RC.pos = pr.scrollTop;
     const lh = parseFloat(getComputedStyle(pr).fontSize) * 1.5, s = RC.song;
-    RC.pos += (2 * lh / ((s.bpl || 8) * 60 / (s.bpm || 80))) * dt; pr.scrollTop = RC.pos;
+    const spl = s.spl || ((s.bpl || 8) * 60 / (s.bpm || 80));
+    if (performance.now() > (RC.hold || 0)) { RC.pos += (2 * lh / spl) * (RC.adj || 1) * dt; pr.scrollTop = RC.pos; }
   }
   RC.last = ts;
+  if (RC.an) {
+    RC.an.getFloatTimeDomainData(RC.abuf); let pk = 0; for (let i = 0; i < RC.abuf.length; i += 2) { const v = Math.abs(RC.abuf[i]); if (v > pk) pk = v; }
+    RC.peak = Math.max(pk, RC.peak * 0.92);
+    const m = $('#recMeter'); if (m) { m.style.width = Math.min(100, RC.peak * 100) + '%'; m.dataset.lv = RC.peak > 0.97 ? 'hot' : RC.peak > 0.35 ? 'ok' : 'low'; }
+  }
   if (RC.rec) { const t = Math.floor((Date.now() - RC.t0) / 1000); $('#recTime').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 }
 async function recStart() {
@@ -1180,16 +1238,18 @@ async function recStart() {
   for (const n of [3, 2, 1]) { cd.textContent = n; cd.classList.add('on'); await new Promise(r => setTimeout(r, 800)); }
   cd.classList.remove('on');
   const stream = $('#recCanvas').captureStream(30);
-  RC.mic.getAudioTracks().forEach(t => stream.addTrack(t));
+  ac();
+  ((RC.dest && RC.dest.stream) || RC.mic).getAudioTracks().forEach(t => stream.addTrack(t));
   RC.chunks = [];
-  RC.mr = new MediaRecorder(stream, { mimeType: RC.mime, videoBitsPerSecond: 5e6, audioBitsPerSecond: 160000 });
+  RC.mr = new MediaRecorder(stream, { mimeType: RC.mime, videoBitsPerSecond: 5e6, audioBitsPerSecond: 256000 });
   RC.mr.ondataavailable = e => { if (e.data && e.data.size) RC.chunks.push(e.data); };
   RC.mr.onstop = recFinish;
-  RC.mr.start(1000); RC.rec = true; RC.t0 = Date.now(); RC.scroll = true; RC.last = 0;
+  RC.mr.start(1000); RC.rec = true; RC.t0 = Date.now(); RC.scroll = true; RC.last = 0; RC.taps = [];
   recUpd();
 }
 function recStop() { if (RC.mr && RC.mr.state !== 'inactive') RC.mr.stop(); RC.rec = false; RC.scroll = false; recUpd(); }
 function recFinish() {
+  if (RC.song && RC.adj && Math.abs(RC.adj - 1) > 0.01) { const s = RC.song, base = s.spl || ((s.bpl || 8) * 60 / (s.bpm || 80)); s.spl = Math.round(base / RC.adj * 100) / 100; RC.adj = 1; save(); }
   RC.blob = new Blob(RC.chunks, { type: RC.mime.split(';')[0] });
   const sec = Math.round((Date.now() - RC.t0) / 1000);
   if (RC.song && sec >= 20) logEv('play', RC.song.id, { sec, level: RC.song.level || 0, capo: RC.song.capo || 0, barres: 0, rec: 1 });
@@ -1224,6 +1284,8 @@ function recUpd() {
   $('#recScroll').textContent = RC.scroll ? '❚❚ Rolagem' : '▶ Rolagem';
   $('#recTime').hidden = !RC.rec;
   $('#recFlip').disabled = RC.rec;
+  $('#recSpd').textContent = Math.round((RC.adj || 1) * 100) + '%' + (RC.song && RC.song.spl ? ' ✓' : '');
+  $('#recGainV').textContent = '+' + (S().recGainDb != null ? S().recGainDb : 14) + ' dB';
 }
 function bindRec() {
   $('#rec').addEventListener('click', e => {
@@ -1235,9 +1297,15 @@ function bindRec() {
     if (k === 'flip') { RC.facing = RC.facing === 'user' ? 'environment' : 'user'; recStartCam(); }
     if (k === 'ov') { RC.overlay = !RC.overlay; b.classList.toggle('on', RC.overlay); }
     if (k === 'share') recShare();
+    if (k === 'up') recStep(-1); if (k === 'down') recStep(1);
+    if (k === 's-') { RC.adj = Math.max(0.3, (RC.adj || 1) / 1.1); recUpd(); } if (k === 's+') { RC.adj = Math.min(3, (RC.adj || 1) * 1.1); recUpd(); }
+    if (k === 'g-') recGain(-3); if (k === 'g+') recGain(3);
     if (k === 'save') { if (RC.blob) { download(recName(), RC.blob, RC.blob.type); toast(isNative() ? 'Use Compartilhar para salvar no aparelho' : 'Vídeo baixado'); } }
     if (k === 'again') { $('#recDone').hidden = true; $('#recLive').hidden = false; $('#recPrompt').scrollTop = 0; RC.pos = 0; recUpd(); }
   });
+  // tocar numa linha leva ela para a marca
+  $('#recPrompt').addEventListener('click', e => { const l = e.target.closest('.ln'); if (!l) return; const ps = recPairs(); const p = ps.find(x => x.top === l || x.ly === l || x.ch === l); if (p) recAlign(p, true); });
+  window.addEventListener('resize', () => { if (RC.open) recLayout(); });
 }
 /* ================= Compartilhar (Android) e início ================= */
 function handleShare() {
