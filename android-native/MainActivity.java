@@ -35,7 +35,7 @@ public class MainActivity extends BridgeActivity {
     static volatile String pendingUrl = null;
     static MainActivity self;
     PzKeys pz;
-    FrameLayout browserRoot; WebView bwv; Button bImport; TextView bTitle; int imported = 0;
+    FrameLayout browserRoot; WebView bwv; Button bImport; TextView bTitle; int imported = 0; String homeUrl = "https://www.cifraclub.com.br/";
     final Handler ui = new Handler(Looper.getMainLooper());
 
     /* Lê a cifra da página aberta: busca a versão original (sem quebras do celular) e, se não der, usa a página na tela */
@@ -61,11 +61,11 @@ public class MainActivity extends BridgeActivity {
             LinearLayout col = new LinearLayout(c); col.setOrientation(LinearLayout.VERTICAL);
             LinearLayout bar = new LinearLayout(c); bar.setOrientation(LinearLayout.HORIZONTAL); bar.setGravity(Gravity.CENTER_VERTICAL);
             bar.setBackgroundColor(0xFF1A1715); bar.setPadding(dp(8), sysBar("status_bar_height") + dp(6), dp(8), dp(8));
-            Button close = mkBtn("✕"), back = mkBtn("‹"), sites = mkBtn("Sites");
+            Button close = mkBtn("✕"), back = mkBtn("‹"), home = mkBtn("⌂"), sites = mkBtn("Sites");
             bTitle = new TextView(c); bTitle.setTextColor(0xFFF4EEE6); bTitle.setTextSize(15); bTitle.setSingleLine(true); bTitle.setEllipsize(TextUtils.TruncateAt.END);
             bTitle.setTypeface(Typeface.DEFAULT_BOLD); bTitle.setPadding(dp(10), 0, dp(10), 0);
             LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT); sp.setMargins(0, 0, dp(6), 0);
-            bar.addView(close, sp); bar.addView(back, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            bar.addView(close, sp); bar.addView(back, sp); bar.addView(home, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             bar.addView(bTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)); bar.addView(sites);
             bwv = new WebView(c);
             bwv.getSettings().setJavaScriptEnabled(true); bwv.getSettings().setDomStorageEnabled(true);
@@ -83,13 +83,15 @@ public class MainActivity extends BridgeActivity {
             browserRoot.addView(bImport, fl);
             close.setOnClickListener(v -> hideBrowser());
             back.setOnClickListener(v -> { if (bwv.canGoBack()) bwv.goBack(); });
+            home.setOnClickListener(v -> bwv.loadUrl(homeUrl));
+            home.setContentDescription("Início do site");
             sites.setOnClickListener(v -> chooseSite());
             bImport.setOnClickListener(v -> doImport());
             ((FrameLayout) getWindow().getDecorView()).addView(browserRoot, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         }
         imported = 0; resetImportBtn();
         browserRoot.setVisibility(View.VISIBLE); browserRoot.bringToFront();
-        if (url != null && url.length() > 0) bwv.loadUrl(url);
+        if (url != null && url.length() > 0) { homeUrl = url; bwv.loadUrl(url); }
     }
     void resetImportBtn() { bImport.setEnabled(true); bImport.setText(imported > 0 ? "⬇  Importar esta cifra  ·  " + imported : "⬇  Importar esta cifra"); }
     void browserStatus(String t) {
@@ -98,7 +100,7 @@ public class MainActivity extends BridgeActivity {
     void chooseSite() {
         final String[] names = { "Cifra Club", "Cifras.com.br", "Ultimate Guitar", "Buscar no Google" };
         final String[] urls = { "https://www.cifraclub.com.br/", "https://www.cifras.com.br/", "https://www.ultimate-guitar.com/", "https://www.google.com/search?q=cifra" };
-        new AlertDialog.Builder(this).setTitle("Abrir site de cifras").setItems(names, (d, w) -> bwv.loadUrl(urls[w])).show();
+        new AlertDialog.Builder(this).setTitle("Abrir site de cifras").setItems(names, (d, w) -> { homeUrl = urls[w]; bwv.loadUrl(urls[w]); }).show();
     }
     void doImport() {
         bImport.setEnabled(false); bImport.setText("Importando…");
