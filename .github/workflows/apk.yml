@@ -1,0 +1,56 @@
+name: Gerar APK Android
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Criar projeto Capacitor
+        run: |
+          mkdir -p build/www && cd build
+          cp ../index.html ../core.js ../app.js ../sw.js ../manifest.webmanifest ../icon-*.png www/
+          npm init -y >/dev/null
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Pestana Zero" br.com.pestanazero --web-dir=www
+          npx cap add android
+      - name: Permissões, teclas nativas e ícone
+        run: |
+          cd build/android
+          M=app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />#' $M
+          grep -q CAMERA $M
+          cp ../../android-native/MainActivity.java app/src/main/java/br/com/pestanazero/MainActivity.java
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              [ -f app/src/main/res/mipmap-$d/$n.png ] && cp ../www/icon-512.png app/src/main/res/mipmap-$d/$n.png || true
+            done
+          done
+          rm -rf app/src/main/res/mipmap-anydpi-v26
+      - name: Compilar
+        run: |
+          cd build && npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../pestana-zero.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pestana-zero-apk
+          path: pestana-zero.apk
+      - name: Publicar na página de Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Pestana Zero 1.0.${{ github.run_number }}
+          body: "Baixe o arquivo pestana-zero.apk no celular Android e abra para instalar (permita instalar de fontes desconhecidas)."
+          files: pestana-zero.apk

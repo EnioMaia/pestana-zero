@@ -1,0 +1,24 @@
+{
+  "name": "Pestana Zero — cifras fáceis",
+  "short_name": "Pestana Zero",
+  "description": "Cifras de violão com tom, capo e simplificação automática de acordes, modo palco e controle por pedal, fone e gestos.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#16120f",
+  "theme_color": "#16120f",
+  "lang": "pt-BR",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "./index.html?share=1",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}
