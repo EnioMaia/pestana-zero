@@ -330,6 +330,8 @@ function viewImport(pre, edit) {
     <div class="tabp" id="tab-file" hidden><p>Arquivos de texto (.txt), ChordPro (.cho, .pro, .chordpro) ou um backup do app (.json).</p>
       <input type="file" id="fileIn" accept=".txt,.cho,.pro,.chordpro,.crd,.json,text/plain,application/json" multiple class="in"></div>`}
     <form id="frm" class="tabp" autocomplete="off">
+      ${edit ? '' : `<label>Link do Cifra Club <span class="muted">— cole o link de uma música e toque em Buscar${isNative() ? '' : ' (no app Android)'}</span>
+        <span class="row"><input class="in grow" id="fL" type="url" inputmode="url" placeholder="https://www.cifraclub.com.br/artista/musica/"><button class="btn pri" type="button" id="fLgo">Buscar</button></span></label>`}
       <div class="grid2"><label>Música<input class="in" id="fT" required value="${esc(s.title || v.title || '')}"></label>
         <label>Artista<input class="in" id="fA" value="${esc(s.artist || v.artist || '')}"></label>
         <label>Tom original<input class="in" id="fK" placeholder="ex.: G, Am" value="${esc(s.key || v.key || '')}"></label>
@@ -339,7 +341,12 @@ function viewImport(pre, edit) {
       <p id="det" class="muted"></p>
       <div class="row end"><button class="btn pri big" type="submit">${edit ? 'Salvar alterações' : 'Salvar na biblioteca'}</button></div></form></section>`;
   const det = () => { const r = P.prepareImport($('#fX').value, {}); $('#det').textContent = $('#fX').value.trim() ? `${r.chordLines} linha${r.chordLines === 1 ? '' : 's'} de acordes reconhecida${r.chordLines === 1 ? '' : 's'}${r.meta.key ? ' · tom provável ' + r.meta.key : ''}` : ''; };
-  $('#fX').oninput = det; det();
+  $('#fX').oninput = () => { const v = $('#fX').value; if (!edit && P.CC_URL.test(v) && ccNative()) { $('#fL').value = v.trim(); $('#fX').value = ''; $('#fLgo').click(); } det(); }; det();
+  const fillForm = r => { if (!$('#fT').value) $('#fT').value = r.title; if (!$('#fA').value) $('#fA').value = r.artist; if (r.key && !$('#fK').value) $('#fK').value = r.key; $('#fX').value = r.text; det(); };
+  if (!edit) {
+    $('#fLgo').onclick = async () => { const u = $('#fL').value.trim(); if (!P.CC_URL.test(u)) return toast('Cole um link do Cifra Club'); const b = $('#fLgo'); b.disabled = true; await importFromLink(u, fillForm); b.disabled = false; };
+    if (v.link) { $('#fL').value = v.link; setTimeout(() => $('#fLgo').click(), 100); }
+  }
   if (!edit) {
     $('#bm').href = bm; $('#bm').onclick = e => { e.preventDefault(); toast('Arraste o botão para a barra de favoritos'); };
     $('#cpbm').onclick = () => navigator.clipboard.writeText(bm).then(() => toast('Código copiado'), () => toast('Não consegui copiar'));
@@ -365,6 +372,21 @@ function viewImport(pre, edit) {
     else { const ns = newSong({ title: r.meta.title || 'Sem título', artist: r.meta.artist || '', key: r.meta.key || '', bpm: r.meta.bpm || 80, text: r.text });
       D.songs.push(ns); save(); toast('Cifra salva'); location.hash = 'song-' + ns.id; }
   };
+}
+const ccNative = () => !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp && isNative());
+async function fetchCifraClub(url) {
+  url = url.trim(); if (!/^https?:/i.test(url)) url = 'https://' + url;
+  const res = await window.Capacitor.Plugins.CapacitorHttp.get({ url, headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', Accept: 'text/html' }, responseType: 'text' });
+  if (!res || res.status >= 400) throw new Error('A página não abriu (' + (res && res.status) + ')');
+  const r = P.parseCifraClub(typeof res.data === 'string' ? res.data : '');
+  if (!r || !r.text.trim()) throw new Error('Não achei a cifra nessa página');
+  return r;
+}
+async function importFromLink(url, fill) {
+  if (!ccNative()) { toast('Buscar pelo link funciona no app Android. No navegador, use o botão "Salvar cifra" (aba Do Cifra Club).'); return false; }
+  toast('Buscando a cifra…');
+  try { const r = await fetchCifraClub(url); fill(r); toast('Cifra encontrada. Confira e salve.'); return true; }
+  catch (e) { toast((e && e.message) || 'Não consegui buscar essa cifra'); return false; }
 }
 function importBackup(txt) {
   try {
@@ -1024,7 +1046,8 @@ function openShared(d) {
   const text = String(d.text), url = /^\s*https?:\/\/\S+\s*$/.test(text);
   location.hash = 'import';
   setTimeout(() => {
-    if (url) { viewImport({ title: d.title || '' }); toast('Chegou só o link. Selecione o texto da cifra e compartilhe a seleção.'); }
+    if (url && P.CC_URL.test(text) && ccNative()) viewImport({ link: text.trim() });
+    else if (url) { viewImport({ title: d.title || '' }); toast('Chegou só o link. Selecione o texto da cifra e compartilhe a seleção.'); }
     else viewImport({ title: d.title || '', text });
   }, 50);
 }

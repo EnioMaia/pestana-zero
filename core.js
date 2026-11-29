@@ -315,7 +315,7 @@ function fromChordPro(src) {
 }
 function cleanCifra(src, meta) {
   const out = [];
-  src.replace(/\r/g, '').replace(/\t/g, '    ').replace(/ /g, ' ').split('\n').forEach(l => {
+  src.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\u00a0/g, ' ').replace(/[\u200b\u200c\u200d\ufeff]/g, '').split('\n').forEach(l => {
     const tom = l.match(/^\s*tom:\s*([A-G][#b]?m?)\b/i);
     if (tom) { if (!meta.key) meta.key = tom[1]; return; }
     if (/capotraste\s+n[ao]\s+\d+/i.test(l) && !/^\s*>/.test(l)) { out.push('> ' + l.trim()); return; }
@@ -335,7 +335,27 @@ function prepareImport(src, meta) {
   return { text, meta, chordLines };
 }
 
-const PZ = { NAMES, PC, mod, nm, esc, CHORD_RE, lineKind, splitChord, transposeTok, qkey, parseChord, chordName, voicings, difficulty,
+/* ---------- Página do Cifra Club (uma música escolhida pela pessoa) ---------- */
+const CC_URL = /^\s*(https?:\/\/)?(www\.|m\.)?cifraclub\.com(\.br)?\/[^\s]+\s*$/i;
+function decodeEnt(s) {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp|#39);/gi, (m, e) => {
+    const k = e.toLowerCase();
+    if (k[0] === '#') return String.fromCodePoint(k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10));
+    return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" }[k] || m;
+  });
+}
+function parseCifraClub(html) {
+  const pres = html.match(/<pre[\s\S]*?<\/pre>/gi) || [];
+  if (!pres.length) return null;
+  const pre = pres.sort((a, b) => b.length - a.length)[0];
+  const text = decodeEnt(pre.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[\u200b\u200c\u200d\ufeff]/g, '');
+  const t = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '';
+  const parts = decodeEnt(t).split(/\s+-\s+/).map(x => x.trim()).filter(x => x && !/^cifra club$/i.test(x));
+  const tom = (html.match(/tom:\s*(?:<[^>]+>\s*)*([A-G][#b]?m?)\b/i) || [])[1] || '';
+  return { title: parts[0] || '', artist: parts.slice(1).join(' - '), key: tom, text };
+}
+
+const PZ = { CC_URL, parseCifraClub, NAMES, PC, mod, nm, esc, CHORD_RE, lineKind, splitChord, transposeTok, qkey, parseChord, chordName, voicings, difficulty,
   DIFF_LABEL, simplify, simplifyPlain, subsFor, prettify, chordSeq, shapeOf, mapChord, analyze, levelLabel, guessKey, renderSheet, diagram,
   isChordPro, fromChordPro, cleanCifra, prepareImport };
 if (typeof module !== 'undefined' && module.exports) module.exports = PZ; else root.PZ = PZ;
