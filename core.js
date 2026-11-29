@@ -12,12 +12,17 @@ const CHORD_RE = /^[A-G](?:#|b)?(?:maj|min|dim|aug|sus|add|m|M|º|°|ø|\+|-|\d|
 const IGN_RE = /^(\(?\d+x\)?|x\d+|\|+|-+|\/|%|N\.?C\.?|\.{2,}|\(|\))$/i;
 const LABEL_RE = /^(\[[^\]]+\]|[^\s]+:)$/;
 
+function isTabLike(t) {
+  if (t.length < 4) return false;
+  const dash = (t.match(/-/g) || []).length, tabc = (t.match(/[-|0-9hpbrx\/\\~.()=*\s]/gi) || []).length;
+  return dash >= 3 && tabc / t.length >= 0.8;
+}
 function lineKind(line) {
   const t = line.trim();
   if (!t) return 'blank';
   if (t[0] === '>') return 'note';
   if (/^\[[^\]]+\]$/.test(t)) return 'section';
-  if (/^[eBGDAE]\s?\|/.test(t) || /\|[-\d~hp\/\\]{4,}/.test(t)) return 'tab';
+  if (/^[eBGDAE]\s?\|/.test(t) || /\|[-\d~hp\/\\]{4,}/.test(t) || isTabLike(t)) return 'tab';
   const toks = t.split(/\s+/);
   let i = LABEL_RE.test(toks[0]) && !CHORD_RE.test(toks[0]) ? 1 : 0, chords = 0;
   for (; i < toks.length; i++) {
@@ -229,9 +234,13 @@ function cleanText(text) {
   const src = text.replace(/\r/g, '').split('\n'), kinds = src.map(lineKind);
   const nextReal = i => { for (let j = i + 1; j < src.length; j++) if (kinds[j] !== 'blank') return j; return -1; };
   const keep = [];
+  let inTab = false;
   src.forEach((l, i) => {
     const k = kinds[i];
+    if (k === 'section') inTab = /^\[\s*(tab|tablatura|solo|riff|dedilhado)\b/i.test(l.trim());
+    if (inTab) return;
     if (k === 'tab' || k === 'note') return;
+    if (k === 'lyric' && ((i > 0 && kinds[i - 1] === 'tab') || (i + 1 < src.length && kinds[i + 1] === 'tab'))) return;
     if (k === 'lyric' && JUNK_RE.test(l)) return;
     if (k === 'chord') { const n = nextReal(i); if (n >= 0 && kinds[n] === 'tab') return; }
     keep.push(k === 'lyric' && LABEL_LINE_RE.test(l) ? '[' + l.trim().replace(/[:()]/g, '') + ']' : l);

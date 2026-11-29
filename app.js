@@ -160,6 +160,7 @@ function route() {
   if (h.startsWith('import:')) {
     try {
       const d = JSON.parse(h.slice(7)); history.replaceState(null, '', '#import');
+      if (d.h && d.v !== 3) setTimeout(() => toast('Dica: arraste de novo o botão "Salvar cifra" (aba Do Cifra Club). A versão nova evita linhas quebradas no celular.'), 2500);
       if (d.h) { const r = P.parseCifraClub(d.h) || {}; if (!r.text) toast('Não achei a cifra nessa página'); return viewImport({ title: r.title, artist: d.ar || r.artist, key: r.key, text: r.text }); }
       if (!d.c) toast('A cifra veio vazia. Arraste de novo o botão "Salvar cifra" (aba Do Cifra Club): ele foi atualizado.');
       return viewImport({ title: d.t, artist: d.ar, key: d.k, text: d.c });
@@ -332,7 +333,7 @@ function chordPop(el, s, redraw) {
 /* ================= Importar / editar ================= */
 function viewImport(pre, edit) {
   const appUrl = location.href.split('#')[0].split('?')[0];
-  const bm = `javascript:(()=>{const A=${JSON.stringify(appUrl)};const ps=[...document.querySelectorAll('pre')];if(!ps.length){alert('Abra a página de uma cifra primeiro.');return}const p=ps.sort((a,b)=>b.textContent.length-a.textContent.length)[0];let ar='';document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{const j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name}catch(e){}});const d={v:2,ar,h:'<title>'+document.title.replace(/</g,'')+'</title>'+p.outerHTML};window.open(A+'#import:'+encodeURIComponent(JSON.stringify(d)),'_blank')})()`;
+  const bm = `javascript:(async()=>{const A=${JSON.stringify(appUrl)};const w=window.open('about:blank','_blank');let h='';try{const t=await (await fetch(location.href,{credentials:'include'})).text();const m=t.match(/<pre[\\s\\S]*?<\\/pre>/gi);if(m)h=m.sort((a,b)=>b.length-a.length)[0]}catch(e){}if(!h){const ps=[...document.querySelectorAll('pre')];if(!ps.length){if(w)w.close();alert('Abra a página de uma cifra primeiro.');return}h=ps.sort((a,b)=>b.textContent.length-a.textContent.length)[0].outerHTML}let ar='';document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{const j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name}catch(e){}});const u=A+'#import:'+encodeURIComponent(JSON.stringify({v:3,ar,h:'<title>'+document.title.replace(/</g,'')+'</title>'+h}));if(w)w.location.href=u;else location.href=u})()`;
   const s = edit || {};
   const v = pre || {};
   main.innerHTML = `<section class="wrap narrow">

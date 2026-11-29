@@ -46,9 +46,13 @@ public class MainActivity extends BridgeActivity {
                 final boolean[] done = { false }, started = { false };
                 wv.getSettings().setJavaScriptEnabled(true);
                 wv.getSettings().setDomStorageEnabled(true);
+                // versão de computador, para o site não quebrar as linhas como faz no celular
+                wv.getSettings().setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+                wv.getSettings().setUseWideViewPort(true);
+                wv.getSettings().setLoadWithOverviewMode(true);
                 wv.setAlpha(0f);
                 final ViewGroup root = (ViewGroup) getActivity().getWindow().getDecorView();
-                root.addView(wv, new ViewGroup.LayoutParams(400, 800));
+                root.addView(wv, new ViewGroup.LayoutParams(1600, 1200));
                 final Runnable finish = () -> { try { root.removeView(wv); wv.destroy(); } catch (Exception ignored) {} };
                 final Runnable[] extract = new Runnable[1];
                 final int[] tries = { 0 };
