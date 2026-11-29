@@ -231,16 +231,36 @@ function guessKey(text) {
 const JUNK_RE = /^\s*(parte\s+\d+\s+de\s+\d+|afina[çc][ãa]o\b.*|tuning\b.*|capotraste\b.*|capo\b.*|legend\b.*|=+.*=+|tabbed by.*|composi[çc][ãa]o.*|-{3,}|\(?\s*\d+\s*x\s*\)?)\s*$/i;
 const LABEL_LINE_RE = /^\s*\(?(intro|introdu[çc][ãa]o|solo|riff|ponte|bridge|final|fim|interl[úu]dio|instrumental|base|dedilhado|pr[ée]-?refr[ãa]o|refr[ãa]o|verso|parte|outro|chorus|verse)(?![a-zà-ú])(?:\s*\(?\s*\d*\s*x\s*\d*\s*\)?)?[^a-zà-ú]*\)?:?\s*$/i;
 function cleanText(text) {
-  const src = text.replace(/\r/g, '').split('\n'), kinds = src.map(lineKind);
+  // junta títulos partidos pelo celular: "[Primeira" + "Parte]"
+  const raw = text.replace(/\r/g, '').split('\n'), src = [];
+  for (let i = 0; i < raw.length; i++) {
+    const l = raw[i];
+    if (/^\s*\[[^\]]*$/.test(l)) {
+      const nx = raw[i + 1];
+      if (nx != null && /^\s*[^\[\]]{1,24}\]\s*$/.test(nx)) { src.push(l.trim() + ' ' + nx.trim()); i++; continue; }
+      src.push(l.trim() + ']'); continue;
+    }
+    if (/^\s*[^\[\]\s][^\[\]]{0,14}\]\s*$/.test(l) || /^\s*\]\s*$/.test(l)) continue; // sobra de título partido ("  s]")
+    src.push(l);
+  }
+  const kinds = src.map(lineKind);
   const nextReal = i => { for (let j = i + 1; j < src.length; j++) if (kinds[j] !== 'blank') return j; return -1; };
+  const nearTab = i => (i > 0 && kinds[i - 1] === 'tab') || (i + 1 < src.length && kinds[i + 1] === 'tab');
   const keep = [];
   let inTab = false;
   src.forEach((l, i) => {
     const k = kinds[i];
-    if (k === 'section') inTab = /^\[\s*(tab|tablatura|solo|riff|dedilhado)\b/i.test(l.trim());
-    if (inTab) return;
+    if (k === 'section') { inTab = /^\[\s*(tab|tablatura|solo|riff|dedilhado)\b/i.test(l.trim()); if (inTab) return; }
+    if (inTab) {
+      // dentro de um bloco de tablatura: só pula o que é tablatura; letra de verdade encerra o bloco
+      if (k === 'tab' || k === 'blank' || k === 'note') return;
+      const n = nextReal(i);
+      if (k === 'chord' && n >= 0 && kinds[n] === 'tab') return;
+      if (k === 'lyric' && nearTab(i)) return;
+      inTab = false;
+    }
     if (k === 'tab' || k === 'note') return;
-    if (k === 'lyric' && ((i > 0 && kinds[i - 1] === 'tab') || (i + 1 < src.length && kinds[i + 1] === 'tab'))) return;
+    if (k === 'lyric' && nearTab(i)) return;
     if (k === 'lyric' && JUNK_RE.test(l)) return;
     if (k === 'chord') { const n = nextReal(i); if (n >= 0 && kinds[n] === 'tab') return; }
     keep.push(k === 'lyric' && LABEL_LINE_RE.test(l) ? '[' + l.trim().replace(/[:()]/g, '') + ']' : l);
