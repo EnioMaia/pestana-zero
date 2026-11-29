@@ -21,6 +21,7 @@ jobs:
         run: |
           mkdir -p build/www && cd build
           cp ../index.html ../core.js ../app.js ../sw.js ../manifest.webmanifest ../icon-*.png www/
+          sed -i "s/__PZ_VERSION__/1.0.${{ github.run_number }}/" www/app.js
           npm init -y >/dev/null
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Pestana Zero" br.com.pestanazero --web-dir=www
@@ -59,6 +60,7 @@ jobs:
           rm -rf app/src/main/res/mipmap-anydpi-v26
       - name: Compilar
         run: |
+          mkdir -p ~/.android && cp android-native/debug.keystore ~/.android/debug.keystore
           cd build && npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../../pestana-zero.apk

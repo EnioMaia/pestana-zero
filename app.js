@@ -812,7 +812,7 @@ function viewConfig() {
     <div class="cfg"><h2>Instalar o app</h2>
       ${installEvt ? '<button class="btn pri" id="inst">Instalar Pestana Zero</button>' : ''}
       <p><b>Android (Chrome):</b> menu ⋮ › <i>Instalar app</i> ou <i>Adicionar à tela inicial</i>.<br><b>iPhone (Safari):</b> botão Compartilhar › <i>Adicionar à Tela de Início</i>.<br><b>Computador (Chrome ou Edge):</b> ícone de instalar na barra de endereço.</p></div>
-    <p class="muted center">Pestana Zero · cifras guardadas só no seu aparelho</p></section>`;
+    <p class="muted center">Pestana Zero · versão ${isNative() ? 'Android ' : 'web '}__PZ_VERSION__</p></section>`;
   bindAccount();
   $$('[data-learn]').forEach(b => b.onclick = () => { LEARN = b.dataset.learn; nativeCapture(true); const l = $('#learn'); l.querySelector('b').textContent = ACTIONS[LEARN]; l.hidden = false; });
   $$('[data-rk]').forEach(b => b.onclick = () => { const [a, k] = b.dataset.rk.split('|'); s.keys[a] = s.keys[a].filter(x => x !== k); save(); viewConfig(); });
@@ -1084,5 +1084,11 @@ window.addEventListener('pzshare', e => { let d = e.detail || e; if (typeof e.da
 try { const k = PzKeys(); if (k) { k.getShare().then(openShared).catch(() => {}); k.getUrl().then(r => r && r.url && handleAuthUrl(r.url)).catch(() => {}); } } catch (e) {}
 SYNC_READY = true;
 initAuth();
-if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  if (isNative()) {
+    // no APK os arquivos já estão no aparelho: sem cache extra, para cada atualização valer na hora
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+    if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+  } else if (/^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 }
