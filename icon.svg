@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#3a2416"/><stop offset=".55" stop-color="#1c130e"/><stop offset="1" stop-color="#0d0907"/></radialGradient>
+    <linearGradient id="pick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb07a"/><stop offset=".5" stop-color="#ff8a4c"/><stop offset="1" stop-color="#e0561a"/></linearGradient>
+    <linearGradient id="str" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3e6" stop-opacity=".95"/><stop offset="1" stop-color="#fff3e6" stop-opacity=".55"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- palheta -->
+  <path d="M256 70c96 0 170 34 170 98 0 92-96 220-150 268-12 10-28 10-40 0C182 388 86 260 86 168c0-64 74-98 170-98z" fill="url(#pick)"/>
+  <path d="M256 70c96 0 170 34 170 98 0 6-.5 12-1.5 18C410 132 340 104 256 104S102 132 87.5 186c-1-6-1.5-12-1.5-18 0-64 74-98 170-98z" fill="#fff" opacity=".18"/>
+  <!-- boca do violão com roseta -->
+  <circle cx="256" cy="212" r="88" fill="#1a110c"/>
+  <circle cx="256" cy="212" r="100" fill="none" stroke="#1a110c" stroke-width="7" opacity=".55"/>
+  <circle cx="256" cy="212" r="112" fill="none" stroke="#1a110c" stroke-width="3" opacity=".35"/>
+  <!-- cordas soltas (pestana zero) -->
+  <g stroke="#fff3e6" stroke-opacity=".9" stroke-linecap="round">
+    <line x1="211" y1="118" x2="211" y2="330" stroke-width="5"/>
+    <line x1="229" y1="112" x2="229" y2="346" stroke-width="4.5"/>
+    <line x1="247" y1="108" x2="247" y2="356" stroke-width="4"/>
+    <line x1="265" y1="108" x2="265" y2="356" stroke-width="3.4"/>
+    <line x1="283" y1="112" x2="283" y2="346" stroke-width="2.8"/>
+    <line x1="301" y1="118" x2="301" y2="330" stroke-width="2.2"/>
+  </g>
+  <!-- traste zero -->
+  <rect x="196" y="300" width="120" height="10" rx="5" fill="#fff3e6" opacity=".9"/>
+</svg>

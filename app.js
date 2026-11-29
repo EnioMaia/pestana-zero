@@ -132,13 +132,13 @@ const ICP = {
   redo: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', save: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
   metro: '<path d="M9 3h6l4 18H5z"/><path d="m12 15 5-8"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', head: '<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/>', cam: '<path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/>', palette: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.4-1.3-1.7-1.3-3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4c0-4.3-4-7.8-9-7.8z"/>', box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>', file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>', mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>', tuner: '<path d="M12 21a9 9 0 1 1 9-9"/><path d="m12 12 5-5"/><circle cx="12" cy="12" r="1.5"/>', book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'
 };
 const I = (n, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICP[n] || '') + '</svg>';
 function paintIcons(root) { $$('i[data-ic]', root || document).forEach(el => { el.outerHTML = I(el.dataset.ic); }); }
 const NAV = [['lib', 'Biblioteca'], ['sets', 'Repertórios'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
 $('#navd').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-nav="${k}">${I(k)}<span>${t}</span></a>`).join('');
-$('#tabbar').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-nav="${k}">${I(k)}<span>${t}</span></a>`).join('');
 paintIcons();
 
 /* ================= Telas por cima (botão voltar do celular fecha) ================= */
@@ -152,6 +152,42 @@ function ovDismiss(name) {
   OV.splice(i, 1); return false;
 }
 window.addEventListener('popstate', () => { const o = OV.pop(); if (o) o.onClose(); });
+
+/* ================= Menu completo ================= */
+let PEND = null;
+function go(hash, opts) {
+  PEND = opts || null;
+  if (opts && opts.fav) libSort = 'fav'; else if (hash === 'lib') libSort = libSort === 'fav' ? 'recent' : libSort;
+  if (('#' + hash) === location.hash) route(); else location.hash = hash;
+  setTimeout(applyPend, 120);
+}
+function applyPend() {
+  if (!PEND) return; const p = PEND; PEND = null;
+  if (p.tab) { const t = $(`.tabs [data-tab="${p.tab}"]`); if (t) t.click(); }
+  if (p.anchor) { const el = document.getElementById(p.anchor); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('flash-target'); void el.offsetWidth; el.classList.add('flash-target'); } }
+}
+const MENU = () => [
+  ['Cifras', [['lib', 'Biblioteca', 'lib'], ['heart', 'Favoritas', 'lib', { fav: 1 }], ['plus', 'Nova cifra (colar)', 'import'], ['link', 'Importar do Cifra Club', 'import', { tab: 'cc' }], ['file', 'Importar arquivo ou backup', 'import', { tab: 'file' }]]],
+  ['Tocar', [['sets', 'Repertórios', 'sets'], ['insights', 'Sua evolução', 'insights']]],
+  ['Ferramentas', [['metro', 'Metrônomo', 'tools', { anchor: 't-metro' }], ['tuner', 'Afinador', 'tools', { anchor: 't-tuner' }], ['book', 'Dicionário de acordes', 'tools', { anchor: 't-dict' }], ['mic', 'Gravar ensaio (áudio)', 'tools', { anchor: 't-rec' }]]],
+  ['Conta e ajustes', [['user', SY && SY.user ? 'Sua conta' : 'Entrar e sincronizar', 'config', { anchor: 'c-acct' }], ['key', 'Pedal, teclado e controles', 'config', { anchor: 'c-keys' }], ['head', 'Fone Bluetooth', 'config', { anchor: 'c-fone' }], ['cam', 'Câmera e gestos', 'config', { anchor: 'c-cam' }], ['palette', 'Aparência', 'config', { anchor: 'c-look' }], ['box', 'Backup', 'config', { anchor: 'c-backup' }], ['phone', 'Instalar o app', 'config', { anchor: 'c-install' }]]]
+];
+function openDrawer() {
+  const d = $('#drawer'), cur = (location.hash.slice(1).split('-')[0]) || 'lib';
+  const user = typeof SY !== 'undefined' && SY.user;
+  $('.dpanel', d).innerHTML = `<div class="dhead"><img src="icon.svg" alt=""><div class="grow"><b>Pestana Zero</b><small>${user ? esc(user.email || 'Conta conectada') : 'Cifras só neste aparelho'}</small></div><button class="ib" data-dx aria-label="Fechar menu">${I('close')}</button></div>`
+    + MENU().map(([sec, items]) => `<div class="dsec">${sec}</div>` + items.map((it, i) => `<button class="ditem${it[2] === cur && !it[3] && !(it[2] === 'lib' && libSort === 'fav') ? ' on' : ''}" data-go="${sec}|${i}">${I(it[0])}<span>${esc(it[1])}</span>${I('next', 'dchev')}</button>`).join('')).join('')
+    + `<div class="dfoot">Pestana Zero · versão ${isNative() ? 'Android ' : 'web '}__PZ_VERSION__</div>`;
+  d.hidden = false; $('#menuBtn').setAttribute('aria-expanded', 'true');
+  ovOpen('drawer', () => { d.hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); });
+  d.onclick = e => {
+    const b = e.target.closest('[data-go]');
+    if (b) { const [sec, i] = b.dataset.go.split('|'); const it = MENU().find(m => m[0] === sec)[1][+i]; closeDrawer(); setTimeout(() => go(it[2], it[3]), 80); return; }
+    if (e.target === d || e.target.closest('[data-dx]')) closeDrawer();
+  };
+}
+function closeDrawer() { const d = $('#drawer'); if (d.hidden) return; if (!ovDismiss('drawer')) { d.hidden = true; } }
+$('#menuBtn').onclick = openDrawer;
 
 /* ================= Utilidades de UI ================= */
 let toastT;
@@ -250,7 +286,7 @@ function viewLib() {
     <div class="head"><div><p class="eyebrow">${D.songs.length} cifra${D.songs.length === 1 ? '' : 's'}${D.songs.some(s => s.fav) ? ' · ' + D.songs.filter(s => s.fav).length + ' favorita' + (D.songs.filter(s => s.fav).length === 1 ? '' : 's') : ''}</p><h1>Biblioteca</h1></div><a class="btn pri newb" href="#import">${I('plus')} Nova cifra</a></div>
     <div class="libtools"><span class="search">${I('search')}<input id="q" class="in" type="search" placeholder="Buscar música ou artista" value="${esc(libQ)}" aria-label="Buscar"></span>
       <select id="sort" class="in" aria-label="Ordenar"><option value="fav">♥ Favoritas</option><option value="recent">Recentes</option><option value="title">Título</option><option value="artist">Artista</option></select></div>
-    <div id="list" class="cards"></div></section><a class="fab" href="#import" aria-label="Nova cifra">${I('plus')}</a>`;
+    <div id="list" class="cards"></div></section>`;
   $('#sort').value = libSort;
   const draw = () => {
     const q = libQ.toLowerCase();
@@ -854,16 +890,16 @@ function autoCorr(buf, sr) {
 const REC = { mr: null, stream: null, list: [] };
 function viewTools() {
   main.innerHTML = `<section class="wrap"><div class="head"><h1>Ferramentas</h1></div><div class="tools">
-    <div class="tool"><h2>Metrônomo</h2><div class="metro"><b id="mBpm" class="bignum">${M.bpm}</b><span>BPM</span></div>
+    <div class="tool" id="t-metro"><h2>${I('metro')} Metrônomo</h2><div class="metro"><b id="mBpm" class="bignum">${M.bpm}</b><span>BPM</span></div>
       <input type="range" id="mR" min="30" max="240" value="${M.bpm}" aria-label="BPM"><div class="beats">${'<i class="beat"></i>'.repeat(4)}</div>
       <div class="row wrapr"><select id="mB" class="in" aria-label="Tempos por compasso"><option value="2">2/4</option><option value="3">3/4</option><option value="4" selected>4/4</option><option value="6">6/8</option></select>
       <button class="btn" id="mTap">Bater o tempo</button><button class="btn pri" id="mGo">${M.timer ? 'Parar' : 'Iniciar'}</button></div></div>
-    <div class="tool"><h2>Afinador</h2><div class="tuner"><b id="tNote" class="bignum">—</b><span id="tHz" class="muted">toque uma corda</span>
+    <div class="tool" id="t-tuner"><h2>${I('tuner')} Afinador</h2><div class="tuner"><b id="tNote" class="bignum">—</b><span id="tHz" class="muted">toque uma corda</span>
       <div class="meter"><i id="tNeedle"></i></div><span id="tCents" class="muted">&nbsp;</span>
       <div class="row tstrs">${['E', 'A', 'D', 'G', 'B', 'E'].map((n, i) => `<span class="tstr">${6 - i}ª ${n}</span>`).join('')}</div></div>
       <button class="btn pri" id="tBtn">Ligar afinador</button></div>
-    <div class="tool"><h2>Dicionário de acordes</h2><input id="dIn" class="in" placeholder="Digite um acorde: F, Bm7, G#°, C7(9)…" aria-label="Acorde"><div id="dOut" class="alts"></div></div>
-    <div class="tool"><h2>Gravar ensaio</h2><p class="muted">Grava pelo microfone para você ouvir como ficou.</p><button class="btn pri" id="rBtn">● Gravar</button><div id="rList" class="recs"></div></div>
+    <div class="tool" id="t-dict"><h2>${I('book')} Dicionário de acordes</h2><input id="dIn" class="in" placeholder="Digite um acorde: F, Bm7, G#°, C7(9)…" aria-label="Acorde"><div id="dOut" class="alts"></div></div>
+    <div class="tool" id="t-rec"><h2>${I('mic')} Gravar ensaio</h2><p class="muted">Grava pelo microfone para você ouvir como ficou.</p><button class="btn pri" id="rBtn">● Gravar</button><div id="rList" class="recs"></div></div>
   </div></section>`;
   const setB = v => { M.bpm = v; $('#mBpm').textContent = v; $('#mR').value = v; metroSet(v); };
   $('#mR').oninput = e => setB(+e.target.value);
@@ -906,27 +942,27 @@ function viewConfig() {
   const actOpts = c => Object.keys(ACTIONS).map(a => opt(a, c, ACTIONS[a])).join('');
   main.innerHTML = `<section class="wrap narrow"><div class="head"><h1>Ajustes</h1></div>
     ${accountCard()}
-    <div class="cfg"><h2>Pedal, teclado e controles Bluetooth</h2>
+    <div class="cfg" id="c-keys"><h2>${I('key')} Pedal, teclado e controles Bluetooth</h2>
       <p class="muted">Toque em <b>+ Botão</b> e aperte o botão do seu pedal, teclado, passador de slides ou controle. Pedais de virar página já funcionam sem configurar.</p>
       ${Object.keys(ACTIONS).map(a => `<div class="krow"><span class="kn">${ACTIONS[a]}</span><span class="kk">${s.keys[a].map(k => `<span class="key">${esc(keyLabel(k))}<button data-rk="${a}|${esc(k)}" aria-label="Remover">×</button></span>`).join('')}</span><button class="btn sm" data-learn="${a}">+ Botão</button></div>`).join('')}
       <button class="btn ghost sm" id="kReset">Restaurar padrão</button></div>
-    <div class="cfg"><h2>Fone de ouvido Bluetooth</h2>
+    <div class="cfg" id="c-fone"><h2>${I('head')} Fone de ouvido Bluetooth</h2>
       <label class="tg"><input type="checkbox" id="cMedia" ${s.media ? 'checked' : ''}> Usar os botões do fone no modo palco</label>
       <div class="grid2"><label>1 toque (play/pause)<select class="in" data-mm="play">${actOpts(s.mediaMap.play)}</select></label>
       <label>2 toques (próxima faixa)<select class="in" data-mm="next">${actOpts(s.mediaMap.next)}</select></label>
       <label>3 toques (faixa anterior)<select class="in" data-mm="prev">${actOpts(s.mediaMap.prev)}</select></label></div>
       <p class="muted">Funciona com o botão multifunção do fone (o mesmo que pausa a música). Quantos toques cada fone reconhece depende do modelo. Se outro app de música tocar depois, ele assume os botões: volte ao modo palco para retomar.</p></div>
-    <div class="cfg"><h2>Câmera (sem enviar imagem para lugar nenhum)</h2>
+    <div class="cfg" id="c-cam"><h2>${I('cam')} Câmera (sem enviar imagem para lugar nenhum)</h2>
       <label>Gestos de cabeça<select class="in" id="cHead">${opt('off', s.head, 'Desligado')}${opt('tilt', s.head, 'Inclinar: direita avança, esquerda volta')}${opt('nod', s.head, 'Acenar com a cabeça avança')}${opt('both', s.head, 'Inclinar e acenar')}</select></label>
       <label class="tg"><input type="checkbox" id="cInv" ${s.headInvert ? 'checked' : ''}> Inverter esquerda e direita</label>
       <label class="tg"><input type="checkbox" id="cGaze" ${s.gaze ? 'checked' : ''}> Rolagem pelo olhar (experimental): rola enquanto você olha para a parte de baixo</label>
       <label class="tg"><input type="checkbox" id="cPrev" ${s.camPreview ? 'checked' : ''}> Mostrar miniatura da câmera</label>
       <p class="muted">Funciona melhor com o aparelho parado no pedestal, rosto iluminado e a menos de 1 metro. Calibre o olhar pelo botão 👁 no modo palco. Precisa de internet só na primeira vez, para baixar o reconhecimento facial.</p></div>
-    <div class="cfg"><h2>Aparência</h2><div class="grid2"><label>Tema<select class="in" id="cTheme">${opt('auto', s.theme, 'Igual ao aparelho')}${opt('dark', s.theme, 'Escuro')}${opt('light', s.theme, 'Claro')}</select></label>
+    <div class="cfg" id="c-look"><h2>${I('palette')} Aparência</h2><div class="grid2"><label>Tema<select class="in" id="cTheme">${opt('auto', s.theme, 'Igual ao aparelho')}${opt('dark', s.theme, 'Escuro')}${opt('light', s.theme, 'Claro')}</select></label>
       <label>Tamanho da letra<input class="in" type="number" id="cFont" min="12" max="34" value="${s.font}"></label></div></div>
-    <div class="cfg"><h2>Backup</h2><p class="muted">Suas cifras ficam só neste aparelho. Exporte para guardar ou passar para outro aparelho.</p>
+    <div class="cfg" id="c-backup"><h2>${I('box')} Backup</h2><p class="muted">Suas cifras ficam só neste aparelho. Exporte para guardar ou passar para outro aparelho.</p>
       <div class="row wrapr"><button class="btn pri" id="bExp">Exportar backup</button><label class="btn">Importar backup<input type="file" id="bImp" accept=".json,application/json" hidden></label></div></div>
-    <div class="cfg"><h2>Instalar o app</h2>
+    <div class="cfg" id="c-install"><h2>${I('phone')} Instalar o app</h2>
       ${installEvt ? '<button class="btn pri" id="inst">Instalar Pestana Zero</button>' : ''}
       <p><b>Android (Chrome):</b> menu ⋮ › <i>Instalar app</i> ou <i>Adicionar à tela inicial</i>.<br><b>iPhone (Safari):</b> botão Compartilhar › <i>Adicionar à Tela de Início</i>.<br><b>Computador (Chrome ou Edge):</b> ícone de instalar na barra de endereço.</p></div>
     <p class="muted center">Pestana Zero · versão ${isNative() ? 'Android ' : 'web '}__PZ_VERSION__</p></section>`;
@@ -1113,10 +1149,10 @@ async function logout() {
 function accountCard() {
   if (SY.user) {
     const last = D.sync.last ? new Date(D.sync.last).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
-    return `<div class="cfg acct"><h2>Sua conta</h2><p><b>${esc(SY.user.email || 'Conta conectada')}</b><br><span class="muted">Cifras, repertórios, ajustes e histórico sincronizados entre seus aparelhos. Última sincronização: ${last}</span></p>
+    return `<div class="cfg acct" id="c-acct"><h2>${I('user')} Sua conta</h2><p><b>${esc(SY.user.email || 'Conta conectada')}</b><br><span class="muted">Cifras, repertórios, ajustes e histórico sincronizados entre seus aparelhos. Última sincronização: ${last}</span></p>
       <div class="row wrapr"><button class="btn pri" id="aSync">Sincronizar agora</button><button class="btn" id="aOut">Sair</button></div></div>`;
   }
-  return `<div class="cfg acct"><h2>Entrar e sincronizar</h2><p class="muted">Entre para ter suas cifras no celular, no PC e no tablet, com cópia na nuvem. Elas continuam particulares: só a sua conta enxerga.</p>
+  return `<div class="cfg acct" id="c-acct"><h2>${I('user')} Entrar e sincronizar</h2><p class="muted">Entre para ter suas cifras no celular, no PC e no tablet, com cópia na nuvem. Elas continuam particulares: só a sua conta enxerga.</p>
     <div class="row wrapr"><button class="btn pri" id="aG">Entrar com Google</button><button class="btn" id="aE">Entrar com link por e-mail</button></div></div>`;
 }
 function bindAccount() {

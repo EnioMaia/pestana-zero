@@ -21,7 +21,7 @@ jobs:
       - name: Montar pasta do site
         run: |
           mkdir _site
-          cp index.html core.js app.js sw.js manifest.webmanifest icon-*.png _site/
+          cp index.html core.js app.js sw.js manifest.webmanifest icon-*.png icon.svg _site/
           sed -i "s/__PZ_VERSION__/${{ github.run_number }}/" _site/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
