@@ -160,10 +160,22 @@ body.staged{overflow:hidden}
 .stcal.on{display:block}.stcal.top{top:0}.stcal.bot{bottom:0}
 #cam{position:fixed;right:14px;top:52px;width:96px;height:72px;object-fit:cover;border-radius:10px;transform:scaleX(-1);z-index:55;border:2px solid var(--line);display:none}
 #cam.show{display:block}
-@media(max-width:760px){
+.syncp{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--sec);color:var(--mute);text-decoration:none;white-space:nowrap}
+.syncp[data-st=ok]{background:var(--okbg);color:var(--ok)}
+.acct{border-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}.stat b{display:block;font-size:clamp(26px,4vw,34px);line-height:1.1}.stat span{color:var(--mute);font-size:14px}
+.ins2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;height:190px;align-items:end;margin-top:8px}
+.bcol{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.bcol i{display:block;width:100%;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--acc)}.bars.ok .bcol i{background:var(--ok)}
+.bv{font-size:11px;font-weight:700;white-space:nowrap}.bl{font-size:11px;color:var(--mute);white-space:nowrap}
+.rank{margin:0;padding-left:22px}.rank li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.rank a{font-weight:600}.rank span{color:var(--mute);font-size:14px;white-space:nowrap}
+.note-ins{background:var(--sec);border-radius:12px;padding:12px 14px}
+@media(max-width:760px){ .syncp{margin-left:auto} .top nav a{padding:8px 6px;font-size:12px}
  .top nav{position:fixed;left:0;right:0;bottom:0;margin:0;justify-content:space-around;background:var(--panel);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:30}
  .top{backdrop-filter:none;background:var(--bg)}
- .top nav a{font-size:13px;padding:8px 10px}
+ .top nav a{font-size:12px;padding:8px 6px}
  .wrap{padding-bottom:140px}
  .bar{top:58px}
  .sheet.two{columns:1}
@@ -177,7 +189,8 @@ body.staged{overflow:hidden}
   <a class="brand" href="#lib" aria-label="Pestana Zero, início">
     <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#ff9157"/><g stroke="#1d120b" stroke-width="2"><line x1="9" y1="8" x2="9" y2="32"/><line x1="31" y1="8" x2="31" y2="32"/></g><g stroke="#1d120b" stroke-width="1.3" opacity=".75"><line x1="6" y1="13" x2="34" y2="13"/><line x1="6" y1="18" x2="34" y2="18"/><line x1="6" y1="23" x2="34" y2="23"/><line x1="6" y1="28" x2="34" y2="28"/></g><circle cx="20" cy="20" r="6.5" fill="none" stroke="#1d120b" stroke-width="3"/></svg>
     Pestana Zero</a>
-  <nav aria-label="Principal"><a href="#lib" data-nav="lib">Biblioteca</a><a href="#sets" data-nav="sets">Repertórios</a><a href="#tools" data-nav="tools">Ferramentas</a><a href="#config" data-nav="config">Ajustes</a></nav>
+  <a href="#config" id="syncPill" class="syncp" hidden></a>
+  <nav aria-label="Principal"><a href="#lib" data-nav="lib">Biblioteca</a><a href="#sets" data-nav="sets">Repertórios</a><a href="#insights" data-nav="insights">Evolução</a><a href="#tools" data-nav="tools">Ferramentas</a><a href="#config" data-nav="config">Ajustes</a></nav>
 </header>
 <main id="main"></main>
 

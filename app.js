@@ -100,11 +100,12 @@ function newSong(o) {
 }
 let D = null;
 try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) { D = null; }
-if (!D || !Array.isArray(D.songs)) D = { songs: DEMOS.map(s => newSong(s)), setlists: [], settings: {} };
+if (!D || !Array.isArray(D.songs)) D = { songs: DEMOS.map((s, i) => newSong(Object.assign({ id: 'demo-' + (i + 1) }, s))), setlists: [], settings: {} };
 D.settings = Object.assign({}, DEF_SET, D.settings || {});
 D.settings.keys = Object.assign({}, DEF_KEYS, D.settings.keys || {});
-let saveWarned = false;
-function save() {
+let saveWarned = false, SYNC_READY = false;
+function save(silent) {
+  if (!silent && SYNC_READY) scheduleSync();
   try { localStorage.setItem(KEY, JSON.stringify(D)); }
   catch (e) { if (!saveWarned) { toast('Este navegador não deixou salvar. Exporte um backup em Ajustes.'); saveWarned = true; } }
 }
@@ -159,7 +160,7 @@ function route() {
   if (h.startsWith('import:')) { try { const d = JSON.parse(h.slice(7)); history.replaceState(null, '', '#import'); return viewImport({ title: d.t, artist: d.ar, key: d.k, text: d.c }); } catch (e) { return viewImport(); } }
   const [v, id] = h.split(/-(.+)/);
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'lib') || (v === 'song' && a.dataset.nav === 'lib') || (v === 'set' && a.dataset.nav === 'sets')));
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); main.onclick = null;
   if (v === 'song' && songById(id)) return viewSong(songById(id));
   if (v === 'edit' && songById(id)) return viewImport(null, songById(id));
   if (v === 'import') return viewImport();
@@ -167,6 +168,7 @@ function route() {
   if (v === 'set') return viewSet(id);
   if (v === 'tools') return viewTools();
   if (v === 'config') return viewConfig();
+  if (v === 'insights') return viewInsights();
   return viewLib();
 }
 
@@ -295,12 +297,12 @@ function chordPop(el, s, redraw) {
       <button class="btn sm" data-play="${v.f.join(',')}">▶ Ouvir</button></div>`).join('') || '<p class="muted">Não tenho desenho para este acorde. Veja as opções abaixo.</p>'}</div>
     ${cands.length ? `<h4>Pode trocar por</h4><div class="alts">${cands.map(x => card(x.n, x.c, x.why, true)).join('')}</div>` : ''}
     ${s.overrides[real + '@' + capo] ? '<button class="btn" data-reset>Voltar à escolha automática</button>' : ''}</div>`;
-  pop.hidden = false;
+  pop.hidden = false; logEv('look', s.id, { c: disp });
   pop.onclick = e => {
     const pl = e.target.closest('[data-play]');
     if (pl) return strum(pl.dataset.play.split(',').map(v => v === '' ? null : +v));
     const u = e.target.closest('[data-use]');
-    if (u) { s.overrides[real + '@' + capo] = u.dataset.use; pop.hidden = true; redraw(); toast(`${real} → ${u.dataset.use} em toda a música`); return; }
+    if (u) { s.overrides[real + '@' + capo] = u.dataset.use; logEv('swap', s.id, { from: real, to: u.dataset.use }); pop.hidden = true; redraw(); toast(`${real} → ${u.dataset.use} em toda a música`); return; }
     if (e.target.closest('[data-reset]')) { delete s.overrides[real + '@' + capo]; pop.hidden = true; redraw(); return; }
     if (e.target.closest('[data-x]') || e.target === pop) pop.hidden = true;
   };
@@ -387,7 +389,8 @@ function viewSet(id) {
     l.items = l.items.filter(songById);
     main.innerHTML = `<section class="wrap narrow"><div class="head"><div><a class="back" href="#sets">‹ Repertórios</a><h1>${esc(l.name)}</h1></div>
       <button class="btn pri big" id="play" ${l.items.length ? '' : 'disabled'}>▶ Tocar repertório</button></div>
-      <ol class="setl">${l.items.map((sid, i) => { const s = songById(sid); return `<li><span class="sn">${i + 1}</span><a href="#song-${s.id}" class="grow"><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.key ? ' · ' + esc(realKey(s)) : ''}${s.capo ? ' · capo ' + s.capo : ''}</small></a>
+      ${l.items.length ? `<p class="muted">Duração estimada pelo andamento de cada música: <b>${fmtMin(l.items.reduce((a, id) => a + songSecs(songById(id)), 0))}</b></p>` : ''}
+      <ol class="setl">${l.items.map((sid, i) => { const s = songById(sid); return `<li><span class="sn">${i + 1}</span><a href="#song-${s.id}" class="grow"><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.key ? ' · ' + esc(realKey(s)) : ''}${s.capo ? ' · capo ' + s.capo : ''} · ~${fmtMin(songSecs(s))}</small></a>
         <button class="btn sq" data-up="${i}" aria-label="Subir">↑</button><button class="btn sq" data-dn="${i}" aria-label="Descer">↓</button><button class="btn sq" data-rm="${i}" aria-label="Remover">×</button></li>`; }).join('')}</ol>
       <div class="row wrapr"><select id="addS" class="in grow" aria-label="Adicionar música"><option value="">+ Adicionar música…</option>${D.songs.filter(s => !l.items.includes(s.id)).map(s => `<option value="${s.id}">${esc(s.title)}${s.artist ? ' — ' + esc(s.artist) : ''}</option>`).join('')}</select></div>
       <div class="row wrapr foot"><button class="btn" id="ren">Renomear</button><button class="btn danger" id="delS">Excluir repertório</button></div></section>`;
@@ -426,7 +429,7 @@ function openStage(queue, i) {
   showHud();
 }
 function closeStage() {
-  ST.open = false; stopScroll(); metroStop();
+  ST.open = false; stopScroll(); metroStop(); playEnd();
   $('#stage').hidden = true; document.body.classList.remove('staged');
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
   try { ST.wake && ST.wake.release(); } catch (e) {}
@@ -435,7 +438,7 @@ function closeStage() {
 }
 function loadStageSong() {
   const s = songById(ST.queue[ST.i]); if (!s) return closeStage();
-  cur = s; ST.endArmed = false;
+  cur = s; ST.endArmed = false; playStart(s);
   const sh = $('#stSheet');
   sh.style.fontSize = Math.round(S().font * 1.25) + 'px';
   sh.innerHTML = `<div class="sthead"><b>${esc(s.title)}</b> <span>${esc(s.artist)}</span>${s.capo ? ` <span class="pill">Capo ${s.capo}ª</span>` : ''}${ST.queue.length > 1 ? ` <span class="pill ghost">${ST.i + 1}/${ST.queue.length}</span>` : ''}</div>` + P.renderSheet(s.text, s) + '<div class="stend">fim</div>';
@@ -763,6 +766,7 @@ function viewConfig() {
   const opt = (v, cur2, label) => `<option value="${v}"${v === cur2 ? ' selected' : ''}>${label}</option>`;
   const actOpts = c => Object.keys(ACTIONS).map(a => opt(a, c, ACTIONS[a])).join('');
   main.innerHTML = `<section class="wrap narrow"><div class="head"><h1>Ajustes</h1></div>
+    ${accountCard()}
     <div class="cfg"><h2>Pedal, teclado e controles Bluetooth</h2>
       <p class="muted">Toque em <b>+ Botão</b> e aperte o botão do seu pedal, teclado, passador de slides ou controle. Pedais de virar página já funcionam sem configurar.</p>
       ${Object.keys(ACTIONS).map(a => `<div class="krow"><span class="kn">${ACTIONS[a]}</span><span class="kk">${s.keys[a].map(k => `<span class="key">${esc(keyLabel(k))}<button data-rk="${a}|${esc(k)}" aria-label="Remover">×</button></span>`).join('')}</span><button class="btn sm" data-learn="${a}">+ Botão</button></div>`).join('')}
@@ -787,6 +791,7 @@ function viewConfig() {
       ${installEvt ? '<button class="btn pri" id="inst">Instalar Pestana Zero</button>' : ''}
       <p><b>Android (Chrome):</b> menu ⋮ › <i>Instalar app</i> ou <i>Adicionar à tela inicial</i>.<br><b>iPhone (Safari):</b> botão Compartilhar › <i>Adicionar à Tela de Início</i>.<br><b>Computador (Chrome ou Edge):</b> ícone de instalar na barra de endereço.</p></div>
     <p class="muted center">Pestana Zero · cifras guardadas só no seu aparelho</p></section>`;
+  bindAccount();
   $$('[data-learn]').forEach(b => b.onclick = () => { LEARN = b.dataset.learn; nativeCapture(true); const l = $('#learn'); l.querySelector('b').textContent = ACTIONS[LEARN]; l.hidden = false; });
   $$('[data-rk]').forEach(b => b.onclick = () => { const [a, k] = b.dataset.rk.split('|'); s.keys[a] = s.keys[a].filter(x => x !== k); save(); viewConfig(); });
   $('#kReset').onclick = () => { s.keys = JSON.parse(JSON.stringify(DEF_KEYS)); save(); viewConfig(); };
@@ -803,6 +808,201 @@ function viewConfig() {
   const ib = $('#inst'); if (ib) ib.onclick = () => { installEvt.prompt(); installEvt = null; };
 }
 
+/* ================= Conta, sincronização e histórico ================= */
+const SB_URL = 'https://miyfhlkfqfkmnuubgfch.supabase.co';
+const SB_KEY = 'sb_publishable__rESYOlcCVXRVdwTygcsow_Lm6gDACU';
+const SBJS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
+const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const SY = { sb: null, user: null, timer: 0, busy: false, state: 'off', loading: null };
+if (!D.events) D.events = [];
+if (!D.sync) D.sync = { hashes: {} };
+function loadSb() {
+  if (SY.sb) return Promise.resolve(SY.sb);
+  if (SY.loading) return SY.loading;
+  SY.loading = new Promise((res, rej) => {
+    const go = () => { try { SY.sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); res(SY.sb); } catch (e) { rej(e); } };
+    if (window.supabase) return go();
+    const s = document.createElement('script'); s.src = SBJS; s.onload = go; s.onerror = () => { SY.loading = null; rej(new Error('offline')); }; document.head.appendChild(s);
+  });
+  return SY.loading;
+}
+function syncState(st) {
+  SY.state = st;
+  const el = $('#syncPill'); if (!el) return;
+  const map = { off: '', ok: '☁ Sincronizado', busy: '☁ Sincronizando…', err: '☁ Offline', wait: '☁ Alterações pendentes' };
+  el.textContent = map[st] || ''; el.hidden = !map[st]; el.dataset.st = st;
+}
+async function initAuth() {
+  // só carrega o login se a pessoa já entrou antes ou se está voltando do Google
+  const back = /[?&]code=/.test(location.search);
+  if (!back && !D.sync.wasIn) return;
+  try {
+    const sb = await loadSb();
+    sb.auth.onAuthStateChange((ev, session) => {
+      const u = session && session.user;
+      const changed = (u && u.id) !== (SY.user && SY.user.id);
+      SY.user = u || null; D.sync.wasIn = !!u; save(true);
+      if (changed && u) { syncNow(); if (location.hash === '#config') viewConfig(); }
+      if (!u) syncState('off');
+    });
+    const { data } = await sb.auth.getSession();
+    if (back) history.replaceState(null, '', location.pathname + (location.hash || '#config'));
+    if (data && data.session) { SY.user = data.session.user; D.sync.wasIn = true; syncNow(); }
+  } catch (e) { syncState('err'); }
+}
+function scheduleSync() { if (!SY.user) return; syncState('wait'); clearTimeout(SY.timer); SY.timer = setTimeout(syncNow, 2500); }
+const recKey = (kind, id) => kind + ':' + id;
+function localRecords() {
+  const out = {};
+  D.songs.forEach(s => out[recKey('song', s.id)] = { kind: 'song', id: s.id, data: s });
+  D.setlists.forEach(l => out[recKey('setlist', l.id)] = { kind: 'setlist', id: l.id, data: l });
+  const st = Object.assign({}, D.settings); delete st.gazeCal; delete st.camPreview;
+  out[recKey('settings', 'me')] = { kind: 'settings', id: 'me', data: st };
+  return out;
+}
+function hashOf(o) { const s = JSON.stringify(o); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); }
+async function syncNow() {
+  if (!SY.user || SY.busy) return;
+  if (!navigator.onLine) return syncState('err');
+  SY.busy = true; syncState('busy');
+  try {
+    const sb = await loadSb(), uid = SY.user.id, now = Date.now();
+    const { data: remote, error } = await sb.from('pz_items').select('kind,id,data,deleted,upd');
+    if (error) throw error;
+    const H = D.sync.hashes || (D.sync.hashes = {});
+    const local = localRecords();
+    const rmap = {}; remote.forEach(r => rmap[recKey(r.kind, r.id)] = r);
+    // 1) alterações locais ganham carimbo de hora
+    Object.keys(local).forEach(k => { const h = hashOf(local[k].data); if (H[k] !== h) { local[k].upd = now; local[k].dirty = true; } else local[k].upd = (H[k + '#t'] || 0); });
+    // 2) aplica o que veio da nuvem quando for mais novo
+    remote.forEach(r => {
+      const k = recKey(r.kind, r.id), l = local[k];
+      const lupd = l ? (l.dirty ? l.upd : (H[k + '#t'] || 0)) : (H[k + '#t'] || 0);
+      if (r.upd <= lupd && l) return;
+      if (r.deleted) {
+        if (r.kind === 'song') D.songs = D.songs.filter(s => s.id !== r.id);
+        if (r.kind === 'setlist') D.setlists = D.setlists.filter(s => s.id !== r.id);
+      } else if (r.kind === 'song') { const i = D.songs.findIndex(s => s.id === r.id); if (i >= 0) D.songs[i] = r.data; else D.songs.push(r.data); }
+      else if (r.kind === 'setlist') { const i = D.setlists.findIndex(s => s.id === r.id); if (i >= 0) D.setlists[i] = r.data; else D.setlists.push(r.data); }
+      else if (r.kind === 'settings') { const keep = { gazeCal: D.settings.gazeCal, camPreview: D.settings.camPreview }; D.settings = Object.assign({}, DEF_SET, r.data, keep); applyTheme(); }
+      if (l) l.dirty = false;
+      H[k + '#t'] = r.upd;
+    });
+    // 3) envia o que mudou aqui e as exclusões
+    const up = [];
+    Object.values(local).forEach(l => { const k = recKey(l.kind, l.id), r = rmap[k]; if (l.dirty && (!r || r.upd < l.upd)) up.push({ user_id: uid, kind: l.kind, id: l.id, data: l.data, deleted: false, upd: l.upd }); });
+    const now2 = localRecords();
+    Object.keys(H).filter(k => !k.includes('#') && !now2[k]).forEach(k => { const [kind, ...rest] = k.split(':'); const id = rest.join(':'); const r = rmap[k];
+      if (!r || !r.deleted) up.push({ user_id: uid, kind, id, data: {}, deleted: true, upd: now }); });
+    for (let i = 0; i < up.length; i += 50) { const { error: e2 } = await sb.from('pz_items').upsert(up.slice(i, i + 50)); if (e2) throw e2; }
+    // 4) histórico de prática
+    const ev = D.events.filter(e => !e.p);
+    if (ev.length) { const { error: e3 } = await sb.from('pz_events').upsert(ev.map(e => ({ user_id: uid, id: e.id, kind: e.k, song_id: e.s || null, value: e.v || {}, at: new Date(e.at).toISOString() }))); if (e3) throw e3; ev.forEach(e => e.p = 1); }
+    if (!D.sync.evPulled) {
+      const since = new Date(Date.now() - 400 * 864e5).toISOString();
+      const { data: rev } = await sb.from('pz_events').select('id,kind,song_id,value,at').gte('at', since).limit(5000);
+      const have = new Set(D.events.map(e => e.id));
+      (rev || []).forEach(r => { if (!have.has(r.id)) D.events.push({ id: r.id, k: r.kind, s: r.song_id, v: r.value, at: Date.parse(r.at), p: 1 }); });
+      D.sync.evPulled = true;
+    }
+    // 5) registra o estado sincronizado
+    const fin = localRecords(), NH = {};
+    Object.keys(fin).forEach(k => { NH[k] = hashOf(fin[k].data); NH[k + '#t'] = Math.max(H[k + '#t'] || 0, (up.find(u => recKey(u.kind, u.id) === k) || {}).upd || 0); });
+    D.sync.hashes = NH; D.sync.last = Date.now();
+    save(true); syncState('ok');
+    const h = location.hash || '#lib'; if (/^#(lib|sets|insights)?$/.test(h)) route();
+  } catch (e) { syncState('err'); }
+  finally { SY.busy = false; }
+}
+window.addEventListener('online', () => syncNow());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+
+async function loginGoogle() {
+  if (isNative()) return toast('No app Android, entre com o código por e-mail');
+  try { const sb = await loadSb(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; }
+  catch (e) { toast(/provider is not enabled|Unsupported provider/i.test(e.message || '') ? 'O login Google ainda não foi ativado no servidor' : 'Não consegui abrir o login agora'); }
+}
+async function loginEmail() {
+  const email = await modal({ title: 'Entrar com e-mail', body: 'Vamos mandar um código de 6 dígitos para o seu e-mail.', input: '', ok: 'Enviar código' });
+  if (!email) return;
+  try {
+    const sb = await loadSb(); const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }); if (error) throw error;
+    const code = await modal({ title: 'Digite o código', body: 'Enviado para ' + esc(email) + '. Confira também o spam.', input: '', ok: 'Entrar' });
+    if (!code) return;
+    const { error: e2 } = await sb.auth.verifyOtp({ email, token: code.replace(/\s/g, ''), type: 'email' }); if (e2) throw e2;
+    toast('Conta conectada');
+  } catch (e) { toast('Não deu certo: ' + ((e && e.message) || 'tente de novo')); }
+}
+async function logout() {
+  if (!await modal({ title: 'Sair da conta?', body: 'As cifras continuam neste aparelho e na nuvem.', ok: 'Sair' })) return;
+  try { const sb = await loadSb(); await sb.auth.signOut(); } catch (e) {}
+  SY.user = null; D.sync = { hashes: {} }; save(true); syncState('off'); viewConfig();
+}
+function accountCard() {
+  if (SY.user) {
+    const last = D.sync.last ? new Date(D.sync.last).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+    return `<div class="cfg acct"><h2>Sua conta</h2><p><b>${esc(SY.user.email || 'Conta conectada')}</b><br><span class="muted">Cifras, repertórios, ajustes e histórico sincronizados entre seus aparelhos. Última sincronização: ${last}</span></p>
+      <div class="row wrapr"><button class="btn pri" id="aSync">Sincronizar agora</button><button class="btn" id="aOut">Sair</button></div></div>`;
+  }
+  return `<div class="cfg acct"><h2>Entrar e sincronizar</h2><p class="muted">Entre para ter suas cifras no celular, no PC e no tablet, com cópia na nuvem. Elas continuam particulares: só a sua conta enxerga.</p>
+    <div class="row wrapr">${isNative() ? '' : '<button class="btn pri" id="aG">Entrar com Google</button>'}<button class="btn" id="aE">Entrar com código por e-mail</button></div></div>`;
+}
+function bindAccount() {
+  const g = $('#aG'); if (g) g.onclick = loginGoogle;
+  const e = $('#aE'); if (e) e.onclick = loginEmail;
+  const s = $('#aSync'); if (s) s.onclick = () => syncNow();
+  const o = $('#aOut'); if (o) o.onclick = logout;
+}
+
+/* ---------- Registro de prática ---------- */
+function logEv(k, s, v) { D.events.push({ id: uid(), k, s: s || null, v: v || {}, at: Date.now() }); if (D.events.length > 20000) D.events.splice(0, D.events.length - 20000); save(); }
+const PLAY = { id: null, t0: 0 };
+function playStart(s) { playEnd(); PLAY.id = s.id; PLAY.t0 = Date.now(); }
+function playEnd() {
+  if (!PLAY.id) return;
+  const sec = Math.round((Date.now() - PLAY.t0) / 1000), s = songById(PLAY.id); PLAY.id = null;
+  if (!s || sec < 20) return;
+  const barres = new Set($$('#stSheet .ch').map(c => c.dataset.disp).filter(n => { const p = P.parseChord(n); return p && P.difficulty(p) >= 4; })).size;
+  logEv('play', s.id, { sec, level: s.level || 0, capo: s.capo || 0, barres });
+}
+function songSecs(s) {
+  const lines = s.text.split('\n').filter(l => P.lineKind(l) === 'lyric').length || s.text.split('\n').filter(l => P.lineKind(l) === 'chord').length;
+  return Math.round(lines * (s.bpl || 8) * 60 / (s.bpm || 80));
+}
+const fmtMin = sec => sec >= 3600 ? Math.floor(sec / 3600) + 'h' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.max(1, Math.round(sec / 60)) + ' min';
+
+/* ---------- Tela de evolução ---------- */
+function viewInsights() {
+  const DAY = 864e5, now = Date.now(), plays = D.events.filter(e => e.k === 'play');
+  const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const wk0 = startOfDay(now) - ((new Date(now).getDay() + 6) % 7) * DAY;
+  const weeks = Array.from({ length: 8 }, (_, i) => ({ t: wk0 - (7 - i) * 7 * DAY, sec: 0, barres: 0 }));
+  plays.forEach(e => { const w = weeks.find(w => e.at >= w.t && e.at < w.t + 7 * DAY); if (w) { w.sec += e.v.sec || 0; w.barres = Math.max(w.barres, e.v.level ? 0 : (e.v.barres || 0)); } });
+  const thisWeek = weeks[7].sec;
+  const days = new Set(plays.map(e => startOfDay(e.at)));
+  let streak = 0, d = startOfDay(now); if (!days.has(d)) d -= DAY; while (days.has(d)) { streak++; d -= DAY; }
+  const month = plays.filter(e => e.at > now - 30 * DAY);
+  const bySong = {}; plays.forEach(e => { if (!bySong[e.s]) bySong[e.s] = { sec: 0, n: 0 }; bySong[e.s].sec += e.v.sec || 0; bySong[e.s].n++; });
+  const top = Object.entries(bySong).filter(([id]) => songById(id)).sort((a, b) => b[1].sec - a[1].sec).slice(0, 6);
+  const chords = {}; D.events.filter(e => (e.k === 'look' || e.k === 'swap') && e.at > now - 90 * DAY).forEach(e => { const c = e.k === 'swap' ? e.v.from : e.v.c; if (c) chords[c] = (chords[c] || 0) + (e.k === 'swap' ? 2 : 1); });
+  const hard = Object.entries(chords).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxW = Math.max(60, ...weeks.map(w => w.sec)), maxB = Math.max(1, ...weeks.map(w => w.barres));
+  const lbl = t => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  main.innerHTML = `<section class="wrap"><div class="head"><h1>Sua evolução</h1></div>
+    ${plays.length ? '' : '<p class="note-ins">O histórico começa a contar quando você toca no modo palco por pelo menos 20 segundos.</p>'}
+    <div class="stats"><div class="stat"><b>${fmtMin(thisWeek)}</b><span>tocando esta semana</span></div>
+      <div class="stat"><b>${streak} dia${streak === 1 ? '' : 's'}</b><span>seguidos com violão</span></div>
+      <div class="stat"><b>${new Set(month.map(e => e.s)).size}</b><span>músicas nos últimos 30 dias</span></div>
+      <div class="stat"><b>${weeks[7].barres}</b><span>pestanas encaradas sem facilitar (semana)</span></div></div>
+    <div class="ins2"><div class="tool"><h2>Tempo de prática por semana</h2><div class="bars">${weeks.map(w => `<div class="bcol"><span class="bv">${w.sec ? fmtMin(w.sec) : ''}</span><i style="height:${Math.round(w.sec / maxW * 100)}%"></i><span class="bl">${lbl(w.t)}</span></div>`).join('')}</div></div>
+      <div class="tool"><h2>Pestanas sem facilitar</h2><p class="muted">Maior número de acordes com pestana numa música tocada no modo Original.</p><div class="bars ok">${weeks.map(w => `<div class="bcol"><span class="bv">${w.barres || ''}</span><i style="height:${Math.round(w.barres / maxB * 100)}%"></i><span class="bl">${lbl(w.t)}</span></div>`).join('')}</div></div></div>
+    <div class="ins2"><div class="tool"><h2>Mais tocadas</h2>${top.length ? `<ol class="rank">${top.map(([id, v]) => `<li><a href="#song-${id}">${esc(songById(id).title)}</a><span>${fmtMin(v.sec)} · ${v.n}×</span></li>`).join('')}</ol>` : '<p class="muted">Nada ainda.</p>'}</div>
+      <div class="tool"><h2>Acordes que mais travam</h2><p class="muted">Os que você mais abre para ver o desenho ou troca. Toque para ouvir e treinar.</p>
+        ${hard.length ? `<div class="alts">${hard.map(([c]) => { const p = P.parseChord(c); const v = p && P.voicings(p.root, p.key, p.bass)[0]; return `<div class="alt"><div class="an">${esc(c)}</div>${v ? P.diagram(v.f, c) + `<button class="btn sm" data-play="${v.f.join(',')}">▶ Ouvir</button>` : '<div class="nod">sem desenho</div>'}</div>`; }).join('')}</div>` : '<p class="muted">Nada ainda.</p>'}</div></div>
+    ${SY.user ? '' : '<p class="muted center">Entre na sua conta em Ajustes para guardar este histórico na nuvem e ver o mesmo progresso em todos os aparelhos.</p>'}</section>`;
+  main.onclick = e => { const b = e.target.closest('[data-play]'); if (b && location.hash === '#insights') strum(b.dataset.play.split(',').map(v => v === '' ? null : +v)); };
+}
+
 /* ================= Compartilhar (Android) e início ================= */
 function handleShare() {
   const q = new URLSearchParams(location.search);
@@ -815,5 +1015,7 @@ function handleShare() {
 $('#learn').onclick = e => { if (e.target.closest('[data-cancel]')) { LEARN = null; $('#learn').hidden = true; nativeCapture(ST.open); } };
 bindStage();
 if (!handleShare()) route();
+SYNC_READY = true;
+initAuth();
 if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
