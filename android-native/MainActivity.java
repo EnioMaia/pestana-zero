@@ -2,6 +2,11 @@ package br.com.pestanazero;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.ViewGroup;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import com.getcapacitor.JSObject;
 import android.view.KeyEvent;
 import com.getcapacitor.BridgeActivity;
@@ -23,6 +28,45 @@ public class MainActivity extends BridgeActivity {
         public void setCapture(PluginCall call) {
             capture = Boolean.TRUE.equals(call.getBoolean("on", false));
             call.resolve();
+        }
+
+        /* Abre a página da cifra num navegador interno invisível (igual ao Chrome) e lê o bloco da cifra */
+        private static final String EXTRACT = "(function(){var ps=[].slice.call(document.querySelectorAll('pre'));if(!ps.length)return '';"
+            + "var p=ps.sort(function(a,b){return b.textContent.length-a.textContent.length})[0];if(p.textContent.length<20)return '';var ar='';"
+            + "[].forEach.call(document.querySelectorAll('script[type=\"application/ld+json\"]'),function(s){try{var j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name}catch(e){}});"
+            + "return JSON.stringify({ar:ar,h:'<title>'+document.title.replace(/</g,'')+'</title>'+p.outerHTML});})()";
+
+        @PluginMethod
+        public void fetchCifra(PluginCall call) {
+            final String url = call.getString("url");
+            if (url == null) { call.reject("sem link"); return; }
+            getActivity().runOnUiThread(() -> {
+                final Handler h = new Handler(Looper.getMainLooper());
+                final WebView wv = new WebView(getContext());
+                final boolean[] done = { false }, started = { false };
+                wv.getSettings().setJavaScriptEnabled(true);
+                wv.getSettings().setDomStorageEnabled(true);
+                wv.setAlpha(0f);
+                final ViewGroup root = (ViewGroup) getActivity().getWindow().getDecorView();
+                root.addView(wv, new ViewGroup.LayoutParams(400, 800));
+                final Runnable finish = () -> { try { root.removeView(wv); wv.destroy(); } catch (Exception ignored) {} };
+                final Runnable[] extract = new Runnable[1];
+                final int[] tries = { 0 };
+                extract[0] = () -> wv.evaluateJavascript(EXTRACT, value -> {
+                    if (done[0]) return;
+                    if (value != null && value.length() > 4 && !"null".equals(value)) {
+                        done[0] = true; JSObject r = new JSObject(); r.put("raw", value); call.resolve(r); finish.run();
+                    } else if (++tries[0] < 24) h.postDelayed(extract[0], 800);
+                    else { done[0] = true; call.reject("Não achei a cifra nessa página"); finish.run(); }
+                });
+                wv.setWebViewClient(new WebViewClient() {
+                    @Override public void onPageFinished(WebView view, String u) {
+                        if (!started[0]) { started[0] = true; h.postDelayed(extract[0], 700); }
+                    }
+                });
+                h.postDelayed(() -> { if (!done[0]) { done[0] = true; call.reject("A página demorou demais para abrir"); finish.run(); } }, 30000);
+                wv.loadUrl(url);
+            });
         }
 
         @PluginMethod

@@ -388,6 +388,15 @@ function viewImport(pre, edit) {
 const ccNative = () => !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp && isNative());
 async function fetchCifraClub(url) {
   url = url.trim(); if (!/^https?:/i.test(url)) url = 'https://' + url;
+  const K = PzKeys();
+  if (K && K.fetchCifra) {
+    const res = await K.fetchCifra({ url });
+    let d = null; try { d = JSON.parse(JSON.parse(res.raw)); } catch (e) {}
+    const r = d && d.h ? P.parseCifraClub(d.h) : null;
+    if (!r || !r.text.trim()) throw new Error('Não achei a cifra nessa página');
+    if (d.ar) r.artist = d.ar;
+    return r;
+  }
   const res = await window.Capacitor.Plugins.CapacitorHttp.get({ url, headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', Accept: 'text/html' }, responseType: 'text' });
   if (!res || res.status >= 400) throw new Error('A página não abriu (' + (res && res.status) + ')');
   const r = P.parseCifraClub(typeof res.data === 'string' ? res.data : '');
@@ -1235,10 +1244,11 @@ if (!handleShare()) route();
 /* APK: texto que chegou pelo "Compartilhar" do Android */
 function openShared(d) {
   if (!d || !d.text) return;
-  const text = String(d.text), url = /^\s*https?:\/\/\S+\s*$/.test(text);
+  const text = String(d.text), ccLink = (text.match(/(https?:\/\/)?(www\.|m\.)?cifraclub\.com(\.br)?\/[^\s]+/i) || [])[0];
+  const url = /^\s*https?:\/\/\S+\s*$/.test(text) || (ccLink && text.replace(ccLink, '').trim().length < 120);
   location.hash = 'import';
   setTimeout(() => {
-    if (url && P.CC_URL.test(text) && ccNative()) viewImport({ link: text.trim() });
+    if (url && ccLink && ccNative()) viewImport({ link: ccLink });
     else if (url) { viewImport({ title: d.title || '' }); toast('Chegou só o link. Selecione o texto da cifra e compartilhe a seleção.'); }
     else viewImport({ title: d.title || '', text });
   }, 50);
