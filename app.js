@@ -113,6 +113,46 @@ save();
 const S = () => D.settings;
 const songById = id => D.songs.find(s => s.id === id);
 
+/* ================= Ícones ================= */
+const ICP = {
+  lib: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  sets: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+  insights: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+  tools: '<path d="M12 3 5 21h14L12 3z"/><path d="M12 13l5-5"/><circle cx="12" cy="13" r="1"/>',
+  config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m15 18-6-6 6-6"/>', next: '<path d="m9 18 6-6-6-6"/>', prev: '<path d="m15 18-6-6 6-6"/>',
+  heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  more: '<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>',
+  play: '<path d="M7 4v16l13-8z"/>', rec: '<rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-3v10l-6-3"/>',
+  close: '<path d="M18 6 6 18M6 6l12 12"/>', up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', listplus: '<path d="M11 12H3M16 6H3M16 18H3M18 9v6M21 12h-6"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-2"/>', share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4M12 2v13"/>',
+  flip: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
+  redo: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', save: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+  metro: '<path d="M9 3h6l4 18H5z"/><path d="m12 15 5-8"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'
+};
+const I = (n, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICP[n] || '') + '</svg>';
+function paintIcons(root) { $$('i[data-ic]', root || document).forEach(el => { el.outerHTML = I(el.dataset.ic); }); }
+const NAV = [['lib', 'Biblioteca'], ['sets', 'Repertórios'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
+$('#navd').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-nav="${k}">${I(k)}<span>${t}</span></a>`).join('');
+$('#tabbar').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-nav="${k}">${I(k)}<span>${t}</span></a>`).join('');
+paintIcons();
+
+/* ================= Telas por cima (botão voltar do celular fecha) ================= */
+const OV = [];
+function ovOpen(name, onClose) { OV.push({ name, onClose }); try { history.pushState({ pzov: OV.length }, '', location.href); } catch (e) {} }
+// fecha pela interface: volta uma entrada do histórico, e o popstate chama o fechamento
+function ovDismiss(name) {
+  const i = OV.map(o => o.name).lastIndexOf(name);
+  if (i < 0) return false;
+  if (i === OV.length - 1) { history.back(); return true; }
+  OV.splice(i, 1); return false;
+}
+window.addEventListener('popstate', () => { const o = OV.pop(); if (o) o.onClose(); });
+
 /* ================= Utilidades de UI ================= */
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
@@ -124,7 +164,11 @@ function modal({ title, body = '', input = null, ok = 'OK', cancel = 'Cancelar',
       <div class="row end"><button class="btn" data-r="0">${esc(cancel)}</button><button class="btn ${danger ? 'danger' : 'pri'}" data-r="1">${esc(ok)}</button></div></div>`;
     m.hidden = false;
     const inp = $('#mIn', m); if (inp) { inp.focus(); inp.select(); }
-    const done = v => { m.hidden = true; m.innerHTML = ''; res(v); };
+    let closed = false;
+    const fin = v => { if (closed) return; closed = true; m.hidden = true; m.innerHTML = ''; res(v); };
+    const done = v => { if (closed) return; if (ovDismiss('modal')) { closedVal = v; return; } fin(v); };
+    let closedVal = null;
+    ovOpen('modal', () => fin(closedVal));
     m.onclick = e => { const b = e.target.closest('[data-r]'); if (b) done(b.dataset.r === '1' ? (inp ? inp.value.trim() : true) : null); else if (e.target === m) done(null); };
     m.onkeydown = e => { if (e.key === 'Enter' && inp) done(inp.value.trim()); if (e.key === 'Escape') done(null); };
   });
@@ -169,6 +213,8 @@ function route() {
   const [v, id] = h.split(/-(.+)/);
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'lib') || (v === 'song' && a.dataset.nav === 'lib') || (v === 'set' && a.dataset.nav === 'sets')));
   window.scrollTo(0, 0); main.onclick = null;
+  if (typeof TU !== 'undefined' && TU.stream) tunerStop();
+  if (typeof M !== 'undefined' && M.timer && !ST.open) metroStop();
   if (v === 'song' && songById(id)) return viewSong(songById(id));
   if (v === 'edit' && songById(id)) return viewImport(null, songById(id));
   if (v === 'import') return viewImport();
@@ -180,8 +226,20 @@ function route() {
   return viewLib();
 }
 
+/* Ajusta o tamanho da letra para a linha mais longa caber na largura (sem rolar para o lado) */
+function fitSheet(el, base) {
+  el.style.fontSize = base + 'px';
+  const lines = $$('.ln.cl, .ln.ly', el); if (!lines.length) return;
+  const cols = Math.max(...lines.map(l => l.textContent.length)); if (!cols) return;
+  const cs = getComputedStyle(el), w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const colW = el.classList.contains('two') && innerWidth > 760 ? (w - 44) / 2 : w;
+  const fs = Math.max(11, Math.min(base, Math.floor(colW / (cols * 0.6) * 10) / 10));
+  el.style.fontSize = fs + 'px';
+}
+
+let fitT; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { const s = $('#sheet'); if (s) fitSheet(s, S().font); if (ST.open) fitSheet($('#stSheet'), Math.round(S().font * 1.25)); }, 150); });
+
 /* ================= Biblioteca ================= */
-const TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 async function deleteSong(s) {
   if (!await modal({ title: 'Excluir esta cifra?', body: esc(s.title) + ' sai da biblioteca e dos repertórios.', ok: 'Excluir', danger: true })) return false;
   D.songs = D.songs.filter(x => x.id !== s.id); D.setlists.forEach(l => l.items = l.items.filter(i => i !== s.id)); save(); toast('Cifra excluída'); return true;
@@ -189,19 +247,19 @@ async function deleteSong(s) {
 let libQ = '', libSort = 'recent';
 function viewLib() {
   main.innerHTML = `<section class="wrap">
-    <div class="head"><h1>Biblioteca</h1><a class="btn pri" href="#import">+ Nova cifra</a></div>
-    <div class="row wrapr"><input id="q" class="in grow" type="search" placeholder="Buscar música ou artista" value="${esc(libQ)}" aria-label="Buscar">
+    <div class="head"><div><p class="eyebrow">${D.songs.length} cifra${D.songs.length === 1 ? '' : 's'}${D.songs.some(s => s.fav) ? ' · ' + D.songs.filter(s => s.fav).length + ' favorita' + (D.songs.filter(s => s.fav).length === 1 ? '' : 's') : ''}</p><h1>Biblioteca</h1></div><a class="btn pri newb" href="#import">${I('plus')} Nova cifra</a></div>
+    <div class="libtools"><span class="search">${I('search')}<input id="q" class="in" type="search" placeholder="Buscar música ou artista" value="${esc(libQ)}" aria-label="Buscar"></span>
       <select id="sort" class="in" aria-label="Ordenar"><option value="fav">♥ Favoritas</option><option value="recent">Recentes</option><option value="title">Título</option><option value="artist">Artista</option></select></div>
-    <div id="list" class="cards"></div></section>`;
+    <div id="list" class="cards"></div></section><a class="fab" href="#import" aria-label="Nova cifra">${I('plus')}</a>`;
   $('#sort').value = libSort;
   const draw = () => {
     const q = libQ.toLowerCase();
     let l = D.songs.filter(s => (s.title + ' ' + s.artist).toLowerCase().includes(q) && (libSort !== 'fav' || s.fav));
     l.sort(libSort === 'title' ? (a, b) => a.title.localeCompare(b.title) : libSort === 'artist' ? (a, b) => a.artist.localeCompare(b.artist) : (a, b) => (b.used || b.added) - (a.used || a.added));
-    $('#list').innerHTML = l.length ? l.map(s => `<div class="card cardx"><a class="cl-link" href="#song-${s.id}"><span class="ct">${esc(s.title)}</span><span class="ca">${esc(s.artist || '—')}</span>
+    $('#list').innerHTML = l.length ? l.map(s => `<div class="card cardx"><a class="kb" href="#song-${s.id}" tabindex="-1" aria-hidden="true">${esc((s.capo ? P.transposeTok(realKey(s), -s.capo) : realKey(s)) || '♪')}</a><a class="cl-link" href="#song-${s.id}"><span class="ct">${esc(s.title)}</span><span class="ca">${esc(s.artist || '—')}</span>
       <span class="chips">${s.key ? `<span class="chip">Tom ${esc(realKey(s))}</span>` : ''}${s.capo ? `<span class="chip">Capo ${s.capo}</span>` : ''}${s.level ? `<span class="chip ok">Facilitada</span>` : ''}</span></a>
-      <span class="cacts"><button class="ib fav${s.fav ? ' on' : ''}" data-fav="${s.id}" aria-label="${s.fav ? 'Tirar dos favoritos' : 'Favoritar'}" aria-pressed="${!!s.fav}">${s.fav ? '♥' : '♡'}</button><button class="ib del" data-del="${s.id}" aria-label="Excluir">${TRASH}</button></span></div>`).join('')
-      : `<div class="empty"><p>${libSort === 'fav' && D.songs.length ? 'Nenhuma favorita ainda. Toque no ♡ de uma cifra para marcar.' : D.songs.length ? 'Nada encontrado com essa busca.' : 'Sua biblioteca está vazia.'}</p><a class="btn pri" href="#import">Importar uma cifra</a></div>`;
+      <span class="cacts"><button class="ib fav${s.fav ? ' on' : ''}" data-fav="${s.id}" aria-label="${s.fav ? 'Tirar dos favoritos' : 'Favoritar'}" aria-pressed="${!!s.fav}">${I('heart')}</button><button class="ib del" data-del="${s.id}" aria-label="Excluir">${I('trash')}</button></span></div>`).join('')
+      : `<div class="empty">${I('music')}<p>${libSort === 'fav' && D.songs.length ? 'Nenhuma favorita ainda. Toque no coração de uma cifra para marcar.' : D.songs.length ? 'Nada encontrado com essa busca.' : 'Sua biblioteca está vazia.'}</p><a class="btn pri" href="#import">Importar uma cifra</a></div>`;
   };
   $('#list').onclick = async e => {
     const f = e.target.closest('[data-fav]'), d = e.target.closest('[data-del]');
@@ -218,22 +276,23 @@ let cur = null;
 function viewSong(s) {
   cur = s; s.used = Date.now(); save();
   main.innerHTML = `<section class="wrap song">
-    <div class="head"><div><a class="back" href="#lib">‹ Biblioteca</a><h1>${esc(s.title)} <button class="ib fav big${s.fav ? ' on' : ''}" id="favS" aria-label="Favoritar" aria-pressed="${!!s.fav}">${s.fav ? '♥' : '♡'}</button></h1><p class="sub">${esc(s.artist)}</p></div>
-      <div class="row wrapr"><button class="btn big" id="goRec">🎥 Gravar cantando</button><button class="btn pri big" id="goStage">▶ Modo palco</button></div></div>
+    <div class="songhead"><a class="back" href="#lib">${I('back')} Biblioteca</a>
+      <div class="sh-row"><div class="sh-title"><h1>${esc(s.title)}</h1><p class="sub">${esc(s.artist || '')}</p></div>
+        <div class="sh-acts"><button class="ib fav${s.fav ? ' on' : ''}" id="favS" aria-label="Favoritar" aria-pressed="${!!s.fav}">${I('heart')}</button><button class="ib" id="more" aria-label="Mais opções">${I('more')}</button></div></div>
+      <div class="cta"><button class="btn pri big" id="goStage">${I('play')} Modo palco</button><button class="btn big" id="goRec">${I('rec')} Gravar cantando</button></div></div>
     <div class="bar" role="toolbar" aria-label="Ajustes da cifra">
       <div class="grp"><span class="gl">Tom</span><button class="btn sq" data-a="t-">−</button><b id="vKey" class="val"></b><button class="btn sq" data-a="t+">+</button></div>
       <div class="grp"><span class="gl">Capo</span><button class="btn sq" data-a="c-">−</button><b id="vCapo" class="val"></b><button class="btn sq" data-a="c+">+</button></div>
       <div class="grp"><span class="gl">Facilitar</span><div class="seg" id="lvl"><button data-l="0">Original</button><button data-l="1">Médio</button><button data-l="2">Fácil</button></div>
         <label class="tg"><input type="checkbox" id="pretty"> Sons bonitos</label></div>
-      <div class="grp"><button class="btn acc" id="best">✦ Melhor capo</button></div>
+      <div class="grp"><button class="btn acc sm" id="best">${I('spark')} Melhor capo</button></div>
       <div class="grp"><button class="btn sq" data-a="f-" aria-label="Diminuir letra">A−</button><button class="btn sq" data-a="f+" aria-label="Aumentar letra">A+</button>
         <label class="tg"><input type="checkbox" id="cols"> 2 colunas</label><label class="tg"><input type="checkbox" id="clean"> Só a música</label></div>
     </div>
     <div id="bestBox"></div>
     <div id="info" class="info"></div>
     <div id="sheet" class="sheet"></div>
-    <div class="row wrapr foot"><a class="btn" href="#edit-${s.id}">Editar cifra</a><button class="btn" id="addSet">+ Repertório</button>
-      <button class="btn" id="resetOv">Desfazer trocas manuais</button><button class="btn danger" id="del">Excluir</button></div></section>`;
+    </section>`;
   const draw = () => {
     $('#vKey').textContent = realKey(s) || '—';
     $('#vCapo').textContent = s.capo ? s.capo + 'ª' : '0';
@@ -242,7 +301,7 @@ function viewSong(s) {
     const sh = $('#sheet');
     sh.style.fontSize = S().font + 'px'; sh.classList.toggle('two', !!s.cols); $('#cols').checked = !!s.cols;
     $('#clean').checked = !!s.clean;
-    sh.innerHTML = P.renderSheet(s.text, s);
+    sh.innerHTML = P.renderSheet(s.text, s); fitSheet(sh, S().font);
     const chg = $$('.ch.chg', sh).length;
     const rk = realKey(s);
     $('#info').innerHTML = [s.capo ? `<span class="pill">Capo na ${s.capo}ª casa${rk ? ` · formas de ${esc(P.transposeTok(rk, -s.capo))}` : ''}</span>` : '',
@@ -267,10 +326,13 @@ function viewSong(s) {
   $('#sheet').onclick = e => { const c = e.target.closest('.ch'); if (c) chordPop(c, s, draw); };
   $('#goStage').onclick = () => openStage([s.id], 0);
   $('#goRec').onclick = () => openRec(s);
-  $('#addSet').onclick = () => addToSet(s);
-  $('#resetOv').onclick = () => { s.overrides = {}; draw(); toast('Trocas manuais desfeitas'); };
-  $('#del').onclick = async () => { if (await deleteSong(s)) location.hash = 'lib'; };
-  $('#favS').onclick = e => { s.fav = !s.fav; save(); const b = e.currentTarget; b.classList.toggle('on', s.fav); b.textContent = s.fav ? '♥' : '♡'; b.setAttribute('aria-pressed', s.fav); toast(s.fav ? 'Adicionada às favoritas' : 'Removida das favoritas'); };
+  $('#more').onclick = () => sheetMenu(s.title, [
+    ['edit', 'Editar cifra', () => { location.hash = 'edit-' + s.id; }],
+    ['listplus', 'Adicionar a um repertório', () => addToSet(s)],
+    ...(Object.keys(s.overrides || {}).length ? [['undo', 'Desfazer trocas manuais de acordes', () => { s.overrides = {}; draw(); toast('Trocas manuais desfeitas'); }]] : []),
+    ['trash', 'Excluir cifra', async () => { if (await deleteSong(s)) location.hash = 'lib'; }, 'danger']
+  ]);
+  $('#favS').onclick = e => { s.fav = !s.fav; save(); const b = e.currentTarget; b.classList.toggle('on', s.fav); b.setAttribute('aria-pressed', s.fav); toast(s.fav ? 'Adicionada às favoritas' : 'Removida das favoritas'); };
   draw();
 }
 function showBest(s, draw) {
@@ -283,6 +345,20 @@ function showBest(s, draw) {
       <span class="ol">${P.levelLabel(x.avg)}${x.barres ? ` · ${x.barres} pestana${x.barres > 1 ? 's' : ''}` : ' · sem pestana'}</span><span class="os">${x.shapes.map(esc).join('  ')}</span></button>`).join('')}</div>`;
   $('#bx').onclick = () => $('#bestBox').innerHTML = '';
   $$('#bestBox .opt').forEach(b => b.onclick = () => { s.capo = +b.dataset.c; s.level = lvl; $('#bestBox').innerHTML = ''; draw(); toast(s.capo ? `Capo na ${s.capo}ª casa` : 'Sem capo'); });
+}
+
+/* ---------- Painéis de baixo (acorde e menus) ---------- */
+function openPop(html, onClick) {
+  const pop = $('#pop'); pop.innerHTML = html; pop.hidden = false; pop.onclick = onClick;
+  if (!OV.some(o => o.name === 'pop')) ovOpen('pop', () => { pop.hidden = true; pop.innerHTML = ''; });
+}
+function closePop() { const pop = $('#pop'); if (pop.hidden) return; if (!ovDismiss('pop')) { pop.hidden = true; pop.innerHTML = ''; } }
+function sheetMenu(title, items) {
+  openPop(`<div class="pbox menu" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3>${items.map((it, i) => `<button class="mi ${it[3] || ''}" data-mi="${i}">${I(it[0])}${esc(it[1])}</button>`).join('')}</div>`, e => {
+    const b = e.target.closest('[data-mi]');
+    if (b) { const fn = items[+b.dataset.mi][2]; closePop(); setTimeout(fn, 60); return; }
+    if (e.target === $('#pop')) closePop();
+  });
 }
 
 /* ---------- Painel do acorde ---------- */
@@ -310,24 +386,24 @@ function chordPop(el, s, redraw) {
     const v = P.voicings(c.root, c.key, c.bass); const best = s.pretty ? (v.find(x => x.pretty) || v[0]) : v[0];
     return `<div class="alt"><div class="an">${esc(name)}</div><div class="aw">${esc(why)} · ${P.DIFF_LABEL[best ? best.d : 6]}</div>
       ${best ? P.diagram(best.f, name) : '<div class="nod">sem desenho</div>'}
-      <div class="row">${best ? `<button class="btn sm" data-play="${best.f.join(',')}">▶ Ouvir</button>` : ''}${use ? `<button class="btn sm pri" data-use="${esc(name)}">Usar</button>` : ''}</div></div>`;
+      <div class="row">${best ? `<button class="btn sm" data-play="${best.f.join(',')}">${I('play')} Ouvir</button>` : ''}${use ? `<button class="btn sm pri" data-use="${esc(name)}">Usar</button>` : ''}</div></div>`;
   };
   const pop = $('#pop');
-  pop.innerHTML = `<div class="pbox" role="dialog" aria-modal="true" aria-label="Acorde ${esc(disp)}"><div class="row between"><h3>${esc(disp)}</h3><button class="btn ghost sm" data-x>Fechar</button></div>
+  const html = `<div class="pbox" role="dialog" aria-modal="true" aria-label="Acorde ${esc(disp)}"><div class="row between"><h3>${esc(disp)}</h3><button class="btn ghost sm" data-x>Fechar</button></div>
     <p class="muted">Na cifra: <b>${esc(real)}</b>${capo ? ` · com capo na ${capo}ª, forma de <b>${esc(orig)}</b>` : ''}</p>
     <div class="alts">${vs.slice(0, 3).map((v, i) => `<div class="alt"><div class="an">${esc(disp)}</div><div class="aw">${i ? 'outra posição' : 'como tocar'} · ${P.DIFF_LABEL[v.d]}</div>${P.diagram(v.f, disp)}
-      <button class="btn sm" data-play="${v.f.join(',')}">▶ Ouvir</button></div>`).join('') || '<p class="muted">Não tenho desenho para este acorde. Veja as opções abaixo.</p>'}</div>
+      <button class="btn sm" data-play="${v.f.join(',')}">${I('play')} Ouvir</button></div>`).join('') || '<p class="muted">Não tenho desenho para este acorde. Veja as opções abaixo.</p>'}</div>
     ${cands.length ? `<h4>Pode trocar por</h4><div class="alts">${cands.map(x => card(x.n, x.c, x.why, true)).join('')}</div>` : ''}
     ${s.overrides[real + '@' + capo] ? '<button class="btn" data-reset>Voltar à escolha automática</button>' : ''}</div>`;
-  pop.hidden = false; logEv('look', s.id, { c: disp });
-  pop.onclick = e => {
+  logEv('look', s.id, { c: disp });
+  openPop(html, e => {
     const pl = e.target.closest('[data-play]');
     if (pl) return strum(pl.dataset.play.split(',').map(v => v === '' ? null : +v));
     const u = e.target.closest('[data-use]');
-    if (u) { s.overrides[real + '@' + capo] = u.dataset.use; logEv('swap', s.id, { from: real, to: u.dataset.use }); pop.hidden = true; redraw(); toast(`${real} → ${u.dataset.use} em toda a música`); return; }
-    if (e.target.closest('[data-reset]')) { delete s.overrides[real + '@' + capo]; pop.hidden = true; redraw(); return; }
-    if (e.target.closest('[data-x]') || e.target === pop) pop.hidden = true;
-  };
+    if (u) { s.overrides[real + '@' + capo] = u.dataset.use; logEv('swap', s.id, { from: real, to: u.dataset.use }); closePop(); redraw(); toast(`${real} → ${u.dataset.use} em toda a música`); return; }
+    if (e.target.closest('[data-reset]')) { delete s.overrides[real + '@' + capo]; closePop(); redraw(); return; }
+    if (e.target.closest('[data-x]') || e.target === pop) closePop();
+  });
 }
 
 /* ================= Importar / editar ================= */
@@ -337,7 +413,7 @@ function viewImport(pre, edit) {
   const s = edit || {};
   const v = pre || {};
   main.innerHTML = `<section class="wrap narrow">
-    <div class="head"><div><a class="back" href="${edit ? '#song-' + edit.id : '#lib'}">‹ Voltar</a><h1>${edit ? 'Editar cifra' : 'Nova cifra'}</h1></div></div>
+    <div class="head"><div><a class="back" href="${edit ? '#song-' + edit.id : '#lib'}">${I('back')} Voltar</a><h1>${edit ? 'Editar cifra' : 'Nova cifra'}</h1></div></div>
     ${edit ? '' : `<div class="tabs" role="tablist"><button class="on" data-tab="paste">Colar</button><button data-tab="cc">Do Cifra Club</button><button data-tab="file">Arquivo</button></div>
     <div class="tabp" id="tab-cc" hidden>
       <h3>No computador: botão "Salvar cifra"</h3>
@@ -434,7 +510,7 @@ function importBackup(txt) {
 function viewSets() {
   main.innerHTML = `<section class="wrap"><div class="head"><h1>Repertórios</h1><button class="btn pri" id="newSet">+ Novo repertório</button></div>
     <div class="cards">${D.setlists.map(l => `<a class="card" href="#set-${l.id}"><span class="ct">${esc(l.name)}</span><span class="ca">${l.items.length} música${l.items.length === 1 ? '' : 's'}</span></a>`).join('')
-    || '<div class="empty"><p>Monte a sequência do ensaio ou do show e toque tudo no modo palco, passando de uma música para a outra pelo pedal ou pelo fone.</p></div>'}</div></section>`;
+    || '<div class="empty">' + I('sets') + '<p>Monte a sequência do ensaio ou do show e toque tudo no modo palco, passando de uma música para a outra pelo pedal ou pelo fone.</p></div>'}</div></section>`;
   $('#newSet').onclick = async () => { const n = await modal({ title: 'Nome do repertório', input: 'Ensaio ' + new Date().toLocaleDateString('pt-BR'), ok: 'Criar' });
     if (n) { const l = { id: uid(), name: n, items: [] }; D.setlists.push(l); save(); location.hash = 'set-' + l.id; } };
 }
@@ -442,8 +518,8 @@ function viewSet(id) {
   const l = D.setlists.find(x => x.id === id); if (!l) return viewSets();
   const draw = () => {
     l.items = l.items.filter(songById);
-    main.innerHTML = `<section class="wrap narrow"><div class="head"><div><a class="back" href="#sets">‹ Repertórios</a><h1>${esc(l.name)}</h1></div>
-      <button class="btn pri big" id="play" ${l.items.length ? '' : 'disabled'}>▶ Tocar repertório</button></div>
+    main.innerHTML = `<section class="wrap narrow"><div class="head"><div><a class="back" href="#sets">${I('back')} Repertórios</a><h1>${esc(l.name)}</h1></div>
+      <button class="btn pri big" id="play" ${l.items.length ? '' : 'disabled'}>${I('play')} Tocar repertório</button></div>
       ${l.items.length ? `<p class="muted">Duração estimada pelo andamento de cada música: <b>${fmtMin(l.items.reduce((a, id) => a + songSecs(songById(id)), 0))}</b></p>` : ''}
       <ol class="setl">${l.items.map((sid, i) => { const s = songById(sid); return `<li><span class="sn">${i + 1}</span><a href="#song-${s.id}" class="grow"><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.key ? ' · ' + esc(realKey(s)) : ''}${s.capo ? ' · capo ' + s.capo : ''} · ~${fmtMin(songSecs(s))}</small></a>
         <button class="btn sq" data-up="${i}" aria-label="Subir">↑</button><button class="btn sq" data-dn="${i}" aria-label="Descer">↓</button><button class="btn sq" data-rm="${i}" aria-label="Remover">×</button></li>`; }).join('')}</ol>
@@ -473,7 +549,9 @@ async function addToSet(s) {
 /* ================= MODO PALCO ================= */
 const ST = { open: false, queue: [], i: 0, on: false, pos: 0, last: 0, raf: 0, adj: 1, endArmed: false, hudT: 0, wake: null, metro: false, smoothUntil: 0 };
 function openStage(queue, i) {
-  ST.queue = queue; ST.i = i; ST.open = true; ST.on = false; ST.adj = 1;
+  ST.queue = queue; ST.i = i; ST.open = true; ST.on = false; ST.adj = 1; ST.metro = false;
+  $$('#stHud [data-s=metro]').forEach(b => b.classList.remove('on'));
+  ovOpen('stage', () => closeStage(true));
   const st = $('#stage'); st.hidden = false; document.body.classList.add('staged');
   try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => ST.wake = w).catch(() => {}); } catch (e) {}
@@ -483,8 +561,10 @@ function openStage(queue, i) {
   loadStageSong();
   showHud();
 }
-function closeStage() {
-  ST.open = false; stopScroll(); metroStop(); playEnd();
+function closeStage(fromHistory) {
+  if (!ST.open) return;
+  if (!fromHistory && ovDismiss('stage')) return;
+  ST.open = false; ST.metro = false; stopScroll(); metroStop(); playEnd();
   $('#stage').hidden = true; document.body.classList.remove('staged');
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
   try { ST.wake && ST.wake.release(); } catch (e) {}
@@ -496,7 +576,9 @@ function loadStageSong() {
   cur = s; ST.endArmed = false; playStart(s);
   const sh = $('#stSheet');
   sh.style.fontSize = Math.round(S().font * 1.25) + 'px';
+  sh.style.fontSize = '';
   sh.innerHTML = `<div class="sthead"><b>${esc(s.title)}</b> <span>${esc(s.artist)}</span>${s.capo ? ` <span class="pill">Capo ${s.capo}ª</span>` : ''}${ST.queue.length > 1 ? ` <span class="pill ghost">${ST.i + 1}/${ST.queue.length}</span>` : ''}</div>` + P.renderSheet(s.text, s) + '<div class="stend">fim</div>';
+  fitSheet(sh, Math.round(S().font * 1.25));
   sh.scrollTop = 0; ST.pos = 0;
   $('#stTitle').textContent = s.title;
   updHud();
@@ -550,7 +632,7 @@ let flashT;
 function flash(t) { const f = $('#stFlash'); f.textContent = t; f.classList.add('on'); clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), 700); }
 function updHud() {
   if (!cur) return;
-  $('#stPlay').textContent = ST.on ? '❚❚ Pausar' : '▶ Rolar';
+  $('#stPlay').innerHTML = ST.on ? '❚❚ Pausar' : I('play') + ' Rolar';
   $('#stBpm').textContent = cur.bpm || 80;
   $('#stBpl').textContent = ((cur.bpl || 8) / 4) + (cur.bpl === 4 ? ' compasso' : ' compassos');
   $('#stAdj').textContent = Math.round(ST.adj * 100) + '%';
@@ -559,6 +641,7 @@ function updHud() {
 function showHud() { const h = $('#stHud'); h.classList.add('on'); clearTimeout(ST.hudT); ST.hudT = setTimeout(() => { if (ST.on) h.classList.remove('on'); }, 4000); }
 let tapTimes = [];
 function bindStage() {
+  $('#stX').onclick = () => closeStage();
   $('#stHud').onclick = e => {
     const b = e.target.closest('[data-s]'); if (!b) return; showHud();
     const k = b.dataset.s, s = cur;
@@ -603,7 +686,7 @@ function keyAct(id, alt) {
 document.addEventListener('keydown', e => {
   if (LEARN) { e.preventDefault(); return learnKey(keyId(e)); }
   if (e.target.closest('input,textarea,select') || !$('#modal').hidden) return;
-  if (e.key === 'Escape') { if (!$('#pop').hidden) return $('#pop').hidden = true; if (RC.open && !RC.rec) return closeRec(); if (ST.open) return closeStage(); }
+  if (e.key === 'Escape') { if (!$('#pop').hidden) return closePop(); if (RC.open && !RC.rec) return closeRec(); if (ST.open) return closeStage(); }
   if (keyAct(keyId(e), e.key)) e.preventDefault();
 });
 /* App Android (APK): teclas de volume e botões de mídia chegam do código nativo */
@@ -667,9 +750,9 @@ async function visionStart() {
 function visionStop() {
   cancelAnimationFrame(V.raf); V.ready = false; V.down = false;
   try { V.stream && V.stream.getTracks().forEach(t => t.stop()); } catch (e) {} V.stream = null;
-  $('#cam').classList.remove('show'); visStatus('');
+  $('#cam').classList.remove('show'); visStatus(''); const w = $('#stVisWrap'); if (w) w.hidden = true;
 }
-function visStatus(t) { const el = $('#stVis'); if (el) { el.textContent = t; el.hidden = !t; } }
+function visStatus(t) { const el = $('#stVis'); if (el) { el.textContent = t; el.hidden = !t; } const w = $('#stVisWrap'); if (w) w.hidden = !t && !V.ready; }
 const bs = (cats, n) => { const c = cats.find(x => x.categoryName === n); return c ? c.score : 0; };
 function visionLoop(ts) {
   if (!V.ready) return;
@@ -795,8 +878,8 @@ function viewTools() {
     if (!p) { $('#dOut').innerHTML = raw ? '<p class="muted">Não reconheci esse acorde.</p>' : ''; return; }
     const vs = P.voicings(p.root, p.key, p.bass);
     const easy = P.simplify(p, 2, null), en = P.chordName(easy);
-    $('#dOut').innerHTML = (vs.length ? vs.slice(0, 4).map((v, i) => `<div class="alt"><div class="an">${esc(P.chordName(p))}</div><div class="aw">${i ? 'outra posição' : 'principal'} · ${P.DIFF_LABEL[v.d]}</div>${P.diagram(v.f, raw)}<button class="btn sm" data-play="${v.f.join(',')}">▶ Ouvir</button></div>`).join('') : '<p class="muted">Sem desenho para este acorde.</p>')
-      + (en !== P.chordName(p) ? `<div class="alt hint"><div class="an">${esc(en)}</div><div class="aw">versão fácil</div>${(P.voicings(easy.root, easy.key, easy.bass)[0] || {}).f ? P.diagram(P.voicings(easy.root, easy.key, easy.bass)[0].f, en) : ''}<button class="btn sm" data-play="${(P.voicings(easy.root, easy.key, easy.bass)[0] || { f: [] }).f.join(',')}">▶ Ouvir</button></div>` : '');
+    $('#dOut').innerHTML = (vs.length ? vs.slice(0, 4).map((v, i) => `<div class="alt"><div class="an">${esc(P.chordName(p))}</div><div class="aw">${i ? 'outra posição' : 'principal'} · ${P.DIFF_LABEL[v.d]}</div>${P.diagram(v.f, raw)}<button class="btn sm" data-play="${v.f.join(',')}">${I('play')} Ouvir</button></div>`).join('') : '<p class="muted">Sem desenho para este acorde.</p>')
+      + (en !== P.chordName(p) ? `<div class="alt hint"><div class="an">${esc(en)}</div><div class="aw">versão fácil</div>${(P.voicings(easy.root, easy.key, easy.bass)[0] || {}).f ? P.diagram(P.voicings(easy.root, easy.key, easy.bass)[0].f, en) : ''}<button class="btn sm" data-play="${(P.voicings(easy.root, easy.key, easy.bass)[0] || { f: [] }).f.join(',')}">${I('play')} Ouvir</button></div>` : '');
   };
   $('#dIn').oninput = dict;
   $('#dOut').onclick = e => { const b = e.target.closest('[data-play]'); if (b && b.dataset.play) strum(b.dataset.play.split(',').map(v => v === '' ? null : +v)); };
@@ -971,7 +1054,8 @@ async function syncNow() {
     Object.keys(fin).forEach(k => { NH[k] = hashOf(fin[k].data); NH[k + '#t'] = Math.max(H[k + '#t'] || 0, (up.find(u => recKey(u.kind, u.id) === k) || {}).upd || 0); });
     D.sync.hashes = NH; D.sync.last = Date.now();
     save(true); syncState('ok');
-    const h = location.hash || '#lib'; if (/^#(lib|sets|insights)?$/.test(h)) route();
+    const h = location.hash || '#lib', typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if (/^#(lib|sets|insights)?$/.test(h) && !typing && !OV.length) route();
   } catch (e) { syncState('err'); }
   finally { SY.busy = false; }
 }
@@ -1086,7 +1170,7 @@ function viewInsights() {
       <div class="tool"><h2>Pestanas sem facilitar</h2><p class="muted">Maior número de acordes com pestana numa música tocada no modo Original.</p><div class="bars ok">${weeks.map(w => `<div class="bcol"><span class="bv">${w.barres || ''}</span><i style="height:${Math.round(w.barres / maxB * 100)}%"></i><span class="bl">${lbl(w.t)}</span></div>`).join('')}</div></div></div>
     <div class="ins2"><div class="tool"><h2>Mais tocadas</h2>${top.length ? `<ol class="rank">${top.map(([id, v]) => `<li><a href="#song-${id}">${esc(songById(id).title)}</a><span>${fmtMin(v.sec)} · ${v.n}×</span></li>`).join('')}</ol>` : '<p class="muted">Nada ainda.</p>'}</div>
       <div class="tool"><h2>Acordes que mais travam</h2><p class="muted">Os que você mais abre para ver o desenho ou troca. Toque para ouvir e treinar.</p>
-        ${hard.length ? `<div class="alts">${hard.map(([c]) => { const p = P.parseChord(c); const v = p && P.voicings(p.root, p.key, p.bass)[0]; return `<div class="alt"><div class="an">${esc(c)}</div>${v ? P.diagram(v.f, c) + `<button class="btn sm" data-play="${v.f.join(',')}">▶ Ouvir</button>` : '<div class="nod">sem desenho</div>'}</div>`; }).join('')}</div>` : '<p class="muted">Nada ainda.</p>'}</div></div>
+        ${hard.length ? `<div class="alts">${hard.map(([c]) => { const p = P.parseChord(c); const v = p && P.voicings(p.root, p.key, p.bass)[0]; return `<div class="alt"><div class="an">${esc(c)}</div>${v ? P.diagram(v.f, c) + `<button class="btn sm" data-play="${v.f.join(',')}">${I('play')} Ouvir</button>` : '<div class="nod">sem desenho</div>'}</div>`; }).join('')}</div>` : '<p class="muted">Nada ainda.</p>'}</div></div>
     ${SY.user ? '' : '<p class="muted center">Entre na sua conta em Ajustes para guardar este histórico na nuvem e ver o mesmo progresso em todos os aparelhos.</p>'}</section>`;
   main.onclick = e => { const b = e.target.closest('[data-play]'); if (b && location.hash === '#insights') strum(b.dataset.play.split(',').map(v => v === '' ? null : +v)); };
 }
@@ -1101,6 +1185,7 @@ function recMime() {
 async function openRec(s) {
   if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Este aparelho não permite gravar vídeo pelo app');
   RC.song = s; RC.open = true; RC.blob = null; RC.pos = 0; RC.scroll = false;
+  ovOpen('rec', () => closeRec(true));
   const el = $('#rec'); el.hidden = false; document.body.classList.add('staged');
   $('#recDone').hidden = true; $('#recLive').hidden = false;
   const pr = $('#recPrompt'); pr.style.fontSize = Math.round(S().font * 1.05) + 'px';
@@ -1148,8 +1233,11 @@ function recStopStreams() {
   [RC.cam, RC.mic].forEach(st => { try { st && st.getTracks().forEach(t => t.stop()); } catch (e) {} });
   RC.cam = RC.mic = null;
 }
-function closeRec() {
+function closeRec(fromHistory) {
+  if (!RC.open) return;
+  if (!fromHistory && ovDismiss('rec')) return;
   if (RC.rec) recStop();
+  const v = $('#recVideo'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
   RC.open = false; cancelAnimationFrame(RC.raf); recStopStreams();
   $('#rec').hidden = true; document.body.classList.remove('staged');
   try { RC.wake && RC.wake.release(); } catch (e) {}
@@ -1256,6 +1344,7 @@ function recFinish() {
   if (RC.song && sec >= 20) logEv('play', RC.song.id, { sec, level: RC.song.level || 0, capo: RC.song.capo || 0, barres: 0, rec: 1 });
   const v = $('#recVideo'); if (v.src) URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(RC.blob);
   $('#recLive').hidden = true; $('#recDone').hidden = false;
+  cancelAnimationFrame(RC.raf); recStopStreams();
   $('#recFmt').textContent = /mp4/.test(RC.mime) ? 'Vídeo em MP4, pronto para o Instagram.' : 'Este aparelho gravou em WebM. O Instagram pode recusar esse formato: se acontecer, use um app de edição para converter.';
 }
 const recName = () => ((RC.song && RC.song.title) || 'gravacao').replace(/[^\wÀ-ÿ-]+/g, '-').slice(0, 40) + (/mp4/.test(RC.mime) ? '.mp4' : '.webm');
@@ -1282,7 +1371,7 @@ async function nativeShareBlob(blob, name) {
 function recUpd() {
   $('#recGo').textContent = RC.rec ? '■ Parar' : '● Gravar';
   $('#recGo').classList.toggle('danger', RC.rec);
-  $('#recScroll').textContent = RC.scroll ? '❚❚ Rolagem' : '▶ Rolagem';
+  $('#recScroll').innerHTML = RC.scroll ? '❚❚ Rolagem' : I('play') + ' Rolagem';
   $('#recTime').hidden = !RC.rec;
   $('#recFlip').disabled = RC.rec;
   $('#recSpd').textContent = Math.round((RC.adj || 1) * 100) + '%' + (RC.song && RC.song.spl ? ' ✓' : '');
@@ -1292,17 +1381,17 @@ function bindRec() {
   $('#rec').addEventListener('click', e => {
     const b = e.target.closest('[data-r]'); if (!b) return;
     const k = b.dataset.r;
-    if (k === 'close') { if (RC.rec) return toast('Pare a gravação primeiro'); closeRec(); }
+    if (k === 'close') { if (RC.rec) { modal({ title: 'Parar e descartar a gravação?', body: 'O vídeo que está sendo gravado será perdido.', ok: 'Descartar', danger: true }).then(ok => { if (ok) { RC.mr && (RC.mr.onstop = null); recStop(); closeRec(); } }); return; } closeRec(); }
     if (k === 'go') RC.rec ? recStop() : recStart();
     if (k === 'scroll') { RC.scroll = !RC.scroll; RC.last = 0; recUpd(); }
     if (k === 'flip') { RC.facing = RC.facing === 'user' ? 'environment' : 'user'; recStartCam(); }
     if (k === 'ov') { RC.overlay = !RC.overlay; b.classList.toggle('on', RC.overlay); }
-    if (k === 'share') recShare();
+    if (k === 'share') { try { $('#recVideo').pause(); } catch (e) {} recShare(); }
     if (k === 'up') recStep(-1); if (k === 'down') recStep(1);
     if (k === 's-') { RC.adj = Math.max(0.3, (RC.adj || 1) / 1.1); recUpd(); } if (k === 's+') { RC.adj = Math.min(3, (RC.adj || 1) * 1.1); recUpd(); }
     if (k === 'g-') recGain(-3); if (k === 'g+') recGain(3);
     if (k === 'save') { if (RC.blob) { download(recName(), RC.blob, RC.blob.type); toast(isNative() ? 'Use Compartilhar para salvar no aparelho' : 'Vídeo baixado'); } }
-    if (k === 'again') { $('#recDone').hidden = true; $('#recLive').hidden = false; $('#recPrompt').scrollTop = 0; RC.pos = 0; recUpd(); }
+    if (k === 'again') { const v = $('#recVideo'); try { v.pause(); } catch (e) {} $('#recDone').hidden = true; $('#recLive').hidden = false; $('#recPrompt').scrollTop = 0; RC.pos = 0; RC.idx = null; recUpd(); recStartCam(); }
   });
   // tocar numa linha leva ela para a marca
   $('#recPrompt').addEventListener('click', e => { const l = e.target.closest('.ln'); if (!l) return; const ps = recPairs(); const p = ps.find(x => x.top === l || x.ly === l || x.ch === l); if (p) recAlign(p, true); });
