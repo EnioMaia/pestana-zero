@@ -403,7 +403,10 @@ function parseCifraClub(html) {
   const pre = pres.sort((a, b) => b.length - a.length)[0];
   const text = decodeEnt(pre.replace(/<br\s*\/?>/gi, '\n').replace(/\n?<\/div>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[\u200b\u200c\u200d\ufeff]/g, '');
   const t = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '';
-  const parts = decodeEnt(t).split(/\s+-\s+/).map(x => x.trim()).filter(x => x && !/^cifra club$/i.test(x));
+  const tt = decodeEnt(t).trim();
+  const ug = tt.match(/^(.*?)\s+(?:chords|tabs?|ukulele chords)\s+by\s+(.*?)\s*(?:@|\||$)/i);
+  const parts = ug ? [ug[1], ug[2]] : tt.split(/\s+[-–|]\s+/).map(x => x.trim().replace(/\s*\((cifra|cifras|cifrada|simplificada|tablatura|letra)[^)]*\)\s*$/i, ''))
+    .filter(x => x && !/^(cifra club|cifras(\.com\.br)?|cifra|ultimate.?guitar.*|letras(\.mus\.br)?|chords|tabs?)$/i.test(x));
   const tom = (html.match(/tom:\s*(?:<[^>]+>\s*)*([A-G][#b]?m?)\b/i) || [])[1] || '';
   return { title: parts[0] || '', artist: parts.slice(1).join(' - '), key: tom, text: text.replace(/\n+$/, '') };
 }
