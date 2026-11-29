@@ -215,7 +215,7 @@ function viewSong(s) {
         <label class="tg"><input type="checkbox" id="pretty"> Sons bonitos</label></div>
       <div class="grp"><button class="btn acc" id="best">✦ Melhor capo</button></div>
       <div class="grp"><button class="btn sq" data-a="f-" aria-label="Diminuir letra">A−</button><button class="btn sq" data-a="f+" aria-label="Aumentar letra">A+</button>
-        <label class="tg"><input type="checkbox" id="cols"> 2 colunas</label></div>
+        <label class="tg"><input type="checkbox" id="cols"> 2 colunas</label><label class="tg"><input type="checkbox" id="clean"> Só a música</label></div>
     </div>
     <div id="bestBox"></div>
     <div id="info" class="info"></div>
@@ -229,6 +229,7 @@ function viewSong(s) {
     $('#pretty').checked = !!s.pretty;
     const sh = $('#sheet');
     sh.style.fontSize = S().font + 'px'; sh.classList.toggle('two', !!s.cols); $('#cols').checked = !!s.cols;
+    $('#clean').checked = !!s.clean;
     sh.innerHTML = P.renderSheet(s.text, s);
     const chg = $$('.ch.chg', sh).length;
     const rk = realKey(s);
@@ -249,6 +250,7 @@ function viewSong(s) {
   $('#lvl').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { s.level = +b.dataset.l; draw(); } };
   $('#pretty').onchange = e => { s.pretty = e.target.checked; draw(); };
   $('#cols').onchange = e => { s.cols = e.target.checked; draw(); };
+  $('#clean').onchange = e => { s.clean = e.target.checked; S().cleanDefault = s.clean; draw(); toast(s.clean ? 'Mostrando só acordes e letra' : 'Mostrando a cifra completa'); };
   $('#best').onclick = () => showBest(s, draw);
   $('#sheet').onclick = e => { const c = e.target.closest('.ch'); if (c) chordPop(c, s, draw); };
   $('#goStage').onclick = () => openStage([s.id], 0);
@@ -346,6 +348,7 @@ function viewImport(pre, edit) {
         <label>Andamento (BPM)<input class="in" id="fB" type="number" min="30" max="240" value="${esc(s.bpm || v.bpm || 80)}"></label></div>
       <label>Cifra <span class="muted">— acordes em cima da letra. Linhas com &gt; viram anotação; [Refrão] vira seção.</span>
         <textarea id="fX" class="in mono" rows="16" spellcheck="false" placeholder="Cole aqui a cifra copiada">${esc(s.text || v.text || '')}</textarea></label>
+      ${edit ? '' : `<label class="tg"><input type="checkbox" id="fClean" ${S().cleanDefault ? 'checked' : ''}> Só a música: sem tablaturas, afinação e anotações (dá para mudar depois)</label>`}
       <p id="det" class="muted"></p>
       <div class="row end"><button class="btn pri big" type="submit">${edit ? 'Salvar alterações' : 'Salvar na biblioteca'}</button></div></form></section>`;
   const det = () => { const r = P.prepareImport($('#fX').value, {}); $('#det').textContent = $('#fX').value.trim() ? `${r.chordLines} linha${r.chordLines === 1 ? '' : 's'} de acordes reconhecida${r.chordLines === 1 ? '' : 's'}${r.meta.key ? ' · tom provável ' + r.meta.key : ''}` : ''; };
@@ -377,7 +380,8 @@ function viewImport(pre, edit) {
     const r = P.prepareImport($('#fX').value, meta);
     if (!r.text.trim()) return toast('Cole a cifra antes de salvar');
     if (edit) { Object.assign(edit, { title: r.meta.title || 'Sem título', artist: r.meta.artist, key: r.meta.key, bpm: r.meta.bpm, text: r.text }); save(); location.hash = 'song-' + edit.id; }
-    else { const ns = newSong({ title: r.meta.title || 'Sem título', artist: r.meta.artist || '', key: r.meta.key || '', bpm: r.meta.bpm || 80, text: r.text });
+    else { const ns = newSong({ title: r.meta.title || 'Sem título', artist: r.meta.artist || '', key: r.meta.key || '', bpm: r.meta.bpm || 80, text: r.text, clean: !!($('#fClean') && $('#fClean').checked) });
+      S().cleanDefault = ns.clean;
       D.songs.push(ns); save(); toast('Cifra salva'); location.hash = 'song-' + ns.id; }
   };
 }

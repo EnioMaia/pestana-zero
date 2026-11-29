@@ -222,8 +222,32 @@ function guessKey(text) {
   return nm(p.root) + (/^m/.test(p.key) && p.key !== 'maj7' ? 'm' : '');
 }
 
+/* ---------- Só a música: tira tablaturas, anotações, afinação e afins ---------- */
+const JUNK_RE = /^\s*(parte\s+\d+\s+de\s+\d+|afina[çc][ãa]o\b.*|tuning\b.*|capotraste\b.*|capo\b.*|legend\b.*|=+.*=+|tabbed by.*|composi[çc][ãa]o.*|-{3,}|\(?\s*\d+\s*x\s*\)?)\s*$/i;
+const LABEL_LINE_RE = /^\s*\(?(intro|introdu[çc][ãa]o|solo|riff|ponte|bridge|final|fim|interl[úu]dio|instrumental|base|dedilhado|pr[ée]-?refr[ãa]o|refr[ãa]o|verso|parte|outro|chorus|verse)(?![a-zà-ú])(?:\s*\(?\s*\d*\s*x\s*\d*\s*\)?)?[^a-zà-ú]*\)?:?\s*$/i;
+function cleanText(text) {
+  const src = text.replace(/\r/g, '').split('\n'), kinds = src.map(lineKind);
+  const nextReal = i => { for (let j = i + 1; j < src.length; j++) if (kinds[j] !== 'blank') return j; return -1; };
+  const keep = [];
+  src.forEach((l, i) => {
+    const k = kinds[i];
+    if (k === 'tab' || k === 'note') return;
+    if (k === 'lyric' && JUNK_RE.test(l)) return;
+    if (k === 'chord') { const n = nextReal(i); if (n >= 0 && kinds[n] === 'tab') return; }
+    keep.push(k === 'lyric' && LABEL_LINE_RE.test(l) ? '[' + l.trim().replace(/[:()]/g, '') + ']' : l);
+  });
+  // tira títulos de parte que ficaram sem nada embaixo
+  const ks = keep.map(lineKind), out = [];
+  keep.forEach((l, i) => {
+    if (ks[i] === 'section') { let j = i + 1; while (j < keep.length && ks[j] === 'blank') j++; if (j >= keep.length || ks[j] === 'section') return; }
+    out.push(l);
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+}
+
 /* ---------- Renderização da cifra (HTML) ---------- */
 function renderSheet(text, o) {
+  if (o && o.clean) text = cleanText(text);
   const lines = text.replace(/\r/g, '').split('\n');
   const seq = chordSeq(text);
   let idx = 0;
@@ -355,7 +379,7 @@ function parseCifraClub(html) {
   return { title: parts[0] || '', artist: parts.slice(1).join(' - '), key: tom, text: text.replace(/\n+$/, '') };
 }
 
-const PZ = { CC_URL, parseCifraClub, NAMES, PC, mod, nm, esc, CHORD_RE, lineKind, splitChord, transposeTok, qkey, parseChord, chordName, voicings, difficulty,
+const PZ = { cleanText, CC_URL, parseCifraClub, NAMES, PC, mod, nm, esc, CHORD_RE, lineKind, splitChord, transposeTok, qkey, parseChord, chordName, voicings, difficulty,
   DIFF_LABEL, simplify, simplifyPlain, subsFor, prettify, chordSeq, shapeOf, mapChord, analyze, levelLabel, guessKey, renderSheet, diagram,
   isChordPro, fromChordPro, cleanCifra, prepareImport };
 if (typeof module !== 'undefined' && module.exports) module.exports = PZ; else root.PZ = PZ;
