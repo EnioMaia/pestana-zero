@@ -180,21 +180,32 @@ function route() {
 }
 
 /* ================= Biblioteca ================= */
+const TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+async function deleteSong(s) {
+  if (!await modal({ title: 'Excluir esta cifra?', body: esc(s.title) + ' sai da biblioteca e dos repertórios.', ok: 'Excluir', danger: true })) return false;
+  D.songs = D.songs.filter(x => x.id !== s.id); D.setlists.forEach(l => l.items = l.items.filter(i => i !== s.id)); save(); toast('Cifra excluída'); return true;
+}
 let libQ = '', libSort = 'recent';
 function viewLib() {
   main.innerHTML = `<section class="wrap">
     <div class="head"><h1>Biblioteca</h1><a class="btn pri" href="#import">+ Nova cifra</a></div>
     <div class="row wrapr"><input id="q" class="in grow" type="search" placeholder="Buscar música ou artista" value="${esc(libQ)}" aria-label="Buscar">
-      <select id="sort" class="in" aria-label="Ordenar"><option value="recent">Recentes</option><option value="title">Título</option><option value="artist">Artista</option></select></div>
+      <select id="sort" class="in" aria-label="Ordenar"><option value="fav">♥ Favoritas</option><option value="recent">Recentes</option><option value="title">Título</option><option value="artist">Artista</option></select></div>
     <div id="list" class="cards"></div></section>`;
   $('#sort').value = libSort;
   const draw = () => {
     const q = libQ.toLowerCase();
-    let l = D.songs.filter(s => (s.title + ' ' + s.artist).toLowerCase().includes(q));
+    let l = D.songs.filter(s => (s.title + ' ' + s.artist).toLowerCase().includes(q) && (libSort !== 'fav' || s.fav));
     l.sort(libSort === 'title' ? (a, b) => a.title.localeCompare(b.title) : libSort === 'artist' ? (a, b) => a.artist.localeCompare(b.artist) : (a, b) => (b.used || b.added) - (a.used || a.added));
-    $('#list').innerHTML = l.length ? l.map(s => `<a class="card" href="#song-${s.id}"><span class="ct">${esc(s.title)}</span><span class="ca">${esc(s.artist || '—')}</span>
-      <span class="chips">${s.key ? `<span class="chip">Tom ${esc(realKey(s))}</span>` : ''}${s.capo ? `<span class="chip">Capo ${s.capo}</span>` : ''}${s.level ? `<span class="chip ok">Facilitada</span>` : ''}</span></a>`).join('')
-      : `<div class="empty"><p>${D.songs.length ? 'Nada encontrado com essa busca.' : 'Sua biblioteca está vazia.'}</p><a class="btn pri" href="#import">Importar uma cifra</a></div>`;
+    $('#list').innerHTML = l.length ? l.map(s => `<div class="card cardx"><a class="cl-link" href="#song-${s.id}"><span class="ct">${esc(s.title)}</span><span class="ca">${esc(s.artist || '—')}</span>
+      <span class="chips">${s.key ? `<span class="chip">Tom ${esc(realKey(s))}</span>` : ''}${s.capo ? `<span class="chip">Capo ${s.capo}</span>` : ''}${s.level ? `<span class="chip ok">Facilitada</span>` : ''}</span></a>
+      <span class="cacts"><button class="ib fav${s.fav ? ' on' : ''}" data-fav="${s.id}" aria-label="${s.fav ? 'Tirar dos favoritos' : 'Favoritar'}" aria-pressed="${!!s.fav}">${s.fav ? '♥' : '♡'}</button><button class="ib del" data-del="${s.id}" aria-label="Excluir">${TRASH}</button></span></div>`).join('')
+      : `<div class="empty"><p>${libSort === 'fav' && D.songs.length ? 'Nenhuma favorita ainda. Toque no ♡ de uma cifra para marcar.' : D.songs.length ? 'Nada encontrado com essa busca.' : 'Sua biblioteca está vazia.'}</p><a class="btn pri" href="#import">Importar uma cifra</a></div>`;
+  };
+  $('#list').onclick = async e => {
+    const f = e.target.closest('[data-fav]'), d = e.target.closest('[data-del]');
+    if (f) { const s = songById(f.dataset.fav); s.fav = !s.fav; save(); draw(); toast(s.fav ? 'Adicionada às favoritas' : 'Removida das favoritas'); }
+    if (d) { const s = songById(d.dataset.del); if (s && await deleteSong(s)) draw(); }
   };
   $('#q').oninput = e => { libQ = e.target.value; draw(); };
   $('#sort').onchange = e => { libSort = e.target.value; draw(); };
@@ -206,7 +217,7 @@ let cur = null;
 function viewSong(s) {
   cur = s; s.used = Date.now(); save();
   main.innerHTML = `<section class="wrap song">
-    <div class="head"><div><a class="back" href="#lib">‹ Biblioteca</a><h1>${esc(s.title)}</h1><p class="sub">${esc(s.artist)}</p></div>
+    <div class="head"><div><a class="back" href="#lib">‹ Biblioteca</a><h1>${esc(s.title)} <button class="ib fav big${s.fav ? ' on' : ''}" id="favS" aria-label="Favoritar" aria-pressed="${!!s.fav}">${s.fav ? '♥' : '♡'}</button></h1><p class="sub">${esc(s.artist)}</p></div>
       <div class="row wrapr"><button class="btn big" id="goRec">🎥 Gravar cantando</button><button class="btn pri big" id="goStage">▶ Modo palco</button></div></div>
     <div class="bar" role="toolbar" aria-label="Ajustes da cifra">
       <div class="grp"><span class="gl">Tom</span><button class="btn sq" data-a="t-">−</button><b id="vKey" class="val"></b><button class="btn sq" data-a="t+">+</button></div>
@@ -257,8 +268,8 @@ function viewSong(s) {
   $('#goRec').onclick = () => openRec(s);
   $('#addSet').onclick = () => addToSet(s);
   $('#resetOv').onclick = () => { s.overrides = {}; draw(); toast('Trocas manuais desfeitas'); };
-  $('#del').onclick = async () => { if (await modal({ title: 'Excluir esta cifra?', body: esc(s.title) + ' sai da biblioteca e dos repertórios.', ok: 'Excluir', danger: true })) {
-    D.songs = D.songs.filter(x => x.id !== s.id); D.setlists.forEach(l => l.items = l.items.filter(i => i !== s.id)); save(); location.hash = 'lib'; } };
+  $('#del').onclick = async () => { if (await deleteSong(s)) location.hash = 'lib'; };
+  $('#favS').onclick = e => { s.fav = !s.fav; save(); const b = e.currentTarget; b.classList.toggle('on', s.fav); b.textContent = s.fav ? '♥' : '♡'; b.setAttribute('aria-pressed', s.fav); toast(s.fav ? 'Adicionada às favoritas' : 'Removida das favoritas'); };
   draw();
 }
 function showBest(s, draw) {

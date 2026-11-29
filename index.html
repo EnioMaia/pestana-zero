@@ -65,7 +65,12 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 0}label .in{mar
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 14px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:14px}
 .card{display:flex;flex-direction:column;gap:2px;padding:16px 18px;border-radius:16px;background:var(--panel);border:1px solid var(--line);text-decoration:none;transition:border-color .15s}
-.card:hover{border-color:var(--acc)}.ct{font-weight:800;font-size:17px}.ca{color:var(--mute);font-size:14px}
+.card:hover{border-color:var(--acc)}
+.cardx{flex-direction:row;align-items:flex-start;gap:6px;padding:0}.cl-link{flex:1;display:flex;flex-direction:column;gap:2px;padding:16px 4px 16px 18px;text-decoration:none}
+.cacts{display:flex;flex-direction:column;gap:2px;padding:8px 8px 8px 0}
+.ib{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--mute);cursor:pointer;font-size:22px;line-height:1}
+.ib:hover{background:var(--sec)}.ib.fav.on{color:#e8455a}.ib.del:hover{color:var(--danger)}
+h1 .ib.big{display:inline-grid;vertical-align:middle;font-size:28px}.ct{font-weight:800;font-size:17px}.ca{color:var(--mute);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip,.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--sec);font-size:13px;font-weight:600;white-space:nowrap}
 .chip.ok,.pill.ok{background:var(--okbg);color:var(--ok)}.pill.ghost{background:transparent;border:1px dashed var(--line);color:var(--mute);font-weight:400}
