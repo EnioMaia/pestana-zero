@@ -834,7 +834,7 @@ function syncState(st) {
 }
 async function initAuth() {
   // só carrega o login se a pessoa já entrou antes ou se está voltando do Google
-  const back = /[?&]code=/.test(location.search);
+  const back = /[?&](code|token_hash)=/.test(location.search) || /access_token=/.test(location.hash);
   if (!back && !D.sync.wasIn) return;
   try {
     const sb = await loadSb();
@@ -923,11 +923,14 @@ async function loginGoogle() {
   catch (e) { toast(/provider is not enabled|Unsupported provider/i.test(e.message || '') ? 'O login Google ainda não foi ativado no servidor' : 'Não consegui abrir o login agora'); }
 }
 async function loginEmail() {
-  const email = await modal({ title: 'Entrar com e-mail', body: 'Vamos mandar um código de 6 dígitos para o seu e-mail.', input: '', ok: 'Enviar código' });
+  const email = await modal({ title: 'Entrar com e-mail', body: 'Vamos mandar um link de acesso para o seu e-mail.', input: '', ok: 'Enviar link' });
   if (!email) return;
   try {
-    const sb = await loadSb(); const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }); if (error) throw error;
-    const code = await modal({ title: 'Digite o código', body: 'Enviado para ' + esc(email) + '. Confira também o spam.', input: '', ok: 'Entrar' });
+    const sb = await loadSb();
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+    if (error) throw error;
+    D.sync.wasIn = true; save(true);
+    const code = await modal({ title: 'Confira seu e-mail', body: 'Abra o e-mail enviado para ' + esc(email) + ' <b>neste mesmo aparelho</b> e toque no link: o app abre já conectado. Confira também o spam. Se o e-mail trouxer um código, digite aqui.', input: '', ok: 'Entrar com código', cancel: 'Fechar' });
     if (!code) return;
     const { error: e2 } = await sb.auth.verifyOtp({ email, token: code.replace(/\s/g, ''), type: 'email' }); if (e2) throw e2;
     toast('Conta conectada');
@@ -945,7 +948,7 @@ function accountCard() {
       <div class="row wrapr"><button class="btn pri" id="aSync">Sincronizar agora</button><button class="btn" id="aOut">Sair</button></div></div>`;
   }
   return `<div class="cfg acct"><h2>Entrar e sincronizar</h2><p class="muted">Entre para ter suas cifras no celular, no PC e no tablet, com cópia na nuvem. Elas continuam particulares: só a sua conta enxerga.</p>
-    <div class="row wrapr">${isNative() ? '' : '<button class="btn pri" id="aG">Entrar com Google</button>'}<button class="btn" id="aE">Entrar com código por e-mail</button></div></div>`;
+    <div class="row wrapr">${isNative() ? '' : '<button class="btn pri" id="aG">Entrar com Google</button>'}<button class="btn" id="aE">Entrar com link por e-mail</button></div></div>`;
 }
 function bindAccount() {
   const g = $('#aG'); if (g) g.onclick = loginGoogle;
