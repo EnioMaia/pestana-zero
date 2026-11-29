@@ -348,11 +348,11 @@ function parseCifraClub(html) {
   const pres = html.match(/<pre[\s\S]*?<\/pre>/gi) || [];
   if (!pres.length) return null;
   const pre = pres.sort((a, b) => b.length - a.length)[0];
-  const text = decodeEnt(pre.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[\u200b\u200c\u200d\ufeff]/g, '');
+  const text = decodeEnt(pre.replace(/<br\s*\/?>/gi, '\n').replace(/\n?<\/div>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[\u200b\u200c\u200d\ufeff]/g, '');
   const t = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '';
   const parts = decodeEnt(t).split(/\s+-\s+/).map(x => x.trim()).filter(x => x && !/^cifra club$/i.test(x));
   const tom = (html.match(/tom:\s*(?:<[^>]+>\s*)*([A-G][#b]?m?)\b/i) || [])[1] || '';
-  return { title: parts[0] || '', artist: parts.slice(1).join(' - '), key: tom, text };
+  return { title: parts[0] || '', artist: parts.slice(1).join(' - '), key: tom, text: text.replace(/\n+$/, '') };
 }
 
 const PZ = { CC_URL, parseCifraClub, NAMES, PC, mod, nm, esc, CHORD_RE, lineKind, splitChord, transposeTok, qkey, parseChord, chordName, voicings, difficulty,

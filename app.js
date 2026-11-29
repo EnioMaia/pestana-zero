@@ -157,7 +157,14 @@ function strum(fr) { try { const ctx = ac(); let t = ctx.currentTime + 0.03; fr.
 window.addEventListener('hashchange', route);
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h.startsWith('import:')) { try { const d = JSON.parse(h.slice(7)); history.replaceState(null, '', '#import'); return viewImport({ title: d.t, artist: d.ar, key: d.k, text: d.c }); } catch (e) { return viewImport(); } }
+  if (h.startsWith('import:')) {
+    try {
+      const d = JSON.parse(h.slice(7)); history.replaceState(null, '', '#import');
+      if (d.h) { const r = P.parseCifraClub(d.h) || {}; if (!r.text) toast('Não achei a cifra nessa página'); return viewImport({ title: r.title, artist: d.ar || r.artist, key: r.key, text: r.text }); }
+      if (!d.c) toast('A cifra veio vazia. Arraste de novo o botão "Salvar cifra" (aba Do Cifra Club): ele foi atualizado.');
+      return viewImport({ title: d.t, artist: d.ar, key: d.k, text: d.c });
+    } catch (e) { return viewImport(); }
+  }
   const [v, id] = h.split(/-(.+)/);
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'lib') || (v === 'song' && a.dataset.nav === 'lib') || (v === 'set' && a.dataset.nav === 'sets')));
   window.scrollTo(0, 0); main.onclick = null;
@@ -311,7 +318,7 @@ function chordPop(el, s, redraw) {
 /* ================= Importar / editar ================= */
 function viewImport(pre, edit) {
   const appUrl = location.href.split('#')[0].split('?')[0];
-  const bm = `javascript:(()=>{const A=${JSON.stringify(appUrl)};const ps=[...document.querySelectorAll('pre')];if(!ps.length){alert('Abra a página de uma cifra primeiro.');return}const p=ps.sort((a,b)=>b.innerText.length-a.innerText.length)[0];const q=s=>(document.querySelector(s)||{}).innerText||'';const d={t:q('h1')||document.title,ar:q('h2 a')||q('h2'),k:q('#cifra_tom a'),c:p.innerText};window.open(A+'#import:'+encodeURIComponent(JSON.stringify(d)),'_blank')})()`;
+  const bm = `javascript:(()=>{const A=${JSON.stringify(appUrl)};const ps=[...document.querySelectorAll('pre')];if(!ps.length){alert('Abra a página de uma cifra primeiro.');return}const p=ps.sort((a,b)=>b.textContent.length-a.textContent.length)[0];let ar='';document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{const j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name}catch(e){}});const d={v:2,ar,h:'<title>'+document.title.replace(/</g,'')+'</title>'+p.outerHTML};window.open(A+'#import:'+encodeURIComponent(JSON.stringify(d)),'_blank')})()`;
   const s = edit || {};
   const v = pre || {};
   main.innerHTML = `<section class="wrap narrow">
