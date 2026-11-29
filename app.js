@@ -834,6 +834,7 @@ function viewConfig() {
 const SB_URL = 'https://miyfhlkfqfkmnuubgfch.supabase.co';
 const SB_KEY = 'sb_publishable__rESYOlcCVXRVdwTygcsow_Lm6gDACU';
 const SBJS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
+const NATIVE_CB = 'br.com.pestanazero://login';
 const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const SY = { sb: null, user: null, timer: 0, busy: false, state: 'off', loading: null };
 if (!D.events) D.events = [];
@@ -854,12 +855,16 @@ function syncState(st) {
   const map = { off: '', ok: '☁ Sincronizado', busy: '☁ Sincronizando…', err: '☁ Offline', wait: '☁ Alterações pendentes' };
   el.textContent = map[st] || ''; el.hidden = !map[st]; el.dataset.st = st;
 }
-async function initAuth() {
+let authBound = false;
+async function initAuth(force) {
   // só carrega o login se a pessoa já entrou antes ou se está voltando do Google
   const back = /[?&](code|token_hash)=/.test(location.search) || /access_token=/.test(location.hash);
-  if (!back && !D.sync.wasIn) return;
+  if (!back && !D.sync.wasIn && !force) return;
+  if (authBound && !back) return;
   try {
     const sb = await loadSb();
+    if (authBound) return;
+    authBound = true;
     sb.auth.onAuthStateChange((ev, session) => {
       const u = session && session.user;
       const changed = (u && u.id) !== (SY.user && SY.user.id);
@@ -936,12 +941,35 @@ async function syncNow() {
   } catch (e) { syncState('err'); }
   finally { SY.busy = false; }
 }
+/* APK: o navegador devolve o login para o app por br.com.pestanazero://login */
+async function handleAuthUrl(url) {
+  if (!url) return;
+  try {
+    const u = new URL(url.replace(/^br\.com\.pestanazero:\/\//, 'https://app/'));
+    const q = new URLSearchParams(u.search), h = new URLSearchParams(u.hash.slice(1));
+    const err = q.get('error_description') || h.get('error_description');
+    if (err) return toast('Login não concluído: ' + err);
+    const sb = await loadSb(); await initAuth(true);
+    if (q.get('code')) { const { error } = await sb.auth.exchangeCodeForSession(q.get('code')); if (error) throw error; }
+    else if (h.get('access_token')) { const { error } = await sb.auth.setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token') }); if (error) throw error; }
+    else return;
+    toast('Conta conectada'); location.hash = 'config'; viewConfig();
+  } catch (e) { toast('Não consegui concluir o login: ' + ((e && e.message) || '')); }
+}
+window.addEventListener('pzurl', e => { handleAuthUrl(e.url || (e.detail && e.detail.url)); try { const k = PzKeys(); if (k) k.getUrl(); } catch (x) {} });
 window.addEventListener('online', () => syncNow());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
 
 async function loginGoogle() {
-  if (isNative()) return toast('No app Android, entre com o código por e-mail');
-  try { const sb = await loadSb(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; }
+  try {
+    const sb = await loadSb(); await initAuth(true);
+    if (isNative()) {
+      const { data, error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: NATIVE_CB, skipBrowserRedirect: true } });
+      if (error) throw error;
+      D.sync.wasIn = true; save(true); toast('Abrindo o login no navegador…');
+      location.href = data.url; return;
+    }
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; }
   catch (e) { toast(/provider is not enabled|Unsupported provider/i.test(e.message || '') ? 'O login Google ainda não foi ativado no servidor' : 'Não consegui abrir o login agora'); }
 }
 async function loginEmail() {
@@ -949,10 +977,11 @@ async function loginEmail() {
   if (!email) return;
   try {
     const sb = await loadSb();
-    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: isNative() ? NATIVE_CB : location.origin + location.pathname } });
+    await initAuth(true);
     if (error) throw error;
     D.sync.wasIn = true; save(true);
-    const code = await modal({ title: 'Confira seu e-mail', body: 'Abra o e-mail enviado para ' + esc(email) + ' <b>neste mesmo aparelho</b> e toque no link: o app abre já conectado. Confira também o spam. Se o e-mail trouxer um código, digite aqui.', input: '', ok: 'Entrar com código', cancel: 'Fechar' });
+    const code = await modal({ title: 'Confira seu e-mail', body: 'Abra o e-mail enviado para ' + esc(email) + ' <b>neste mesmo aparelho</b> e toque no link: ' + (isNative() ? 'o celular volta para o app já conectado.' : 'o app abre já conectado.') + ' Confira também o spam. Se o e-mail trouxer um código, digite aqui.', input: '', ok: 'Entrar com código', cancel: 'Fechar' });
     if (!code) return;
     const { error: e2 } = await sb.auth.verifyOtp({ email, token: code.replace(/\s/g, ''), type: 'email' }); if (e2) throw e2;
     toast('Conta conectada');
@@ -970,7 +999,7 @@ function accountCard() {
       <div class="row wrapr"><button class="btn pri" id="aSync">Sincronizar agora</button><button class="btn" id="aOut">Sair</button></div></div>`;
   }
   return `<div class="cfg acct"><h2>Entrar e sincronizar</h2><p class="muted">Entre para ter suas cifras no celular, no PC e no tablet, com cópia na nuvem. Elas continuam particulares: só a sua conta enxerga.</p>
-    <div class="row wrapr">${isNative() ? '' : '<button class="btn pri" id="aG">Entrar com Google</button>'}<button class="btn" id="aE">Entrar com link por e-mail</button></div></div>`;
+    <div class="row wrapr"><button class="btn pri" id="aG">Entrar com Google</button><button class="btn" id="aE">Entrar com link por e-mail</button></div></div>`;
 }
 function bindAccount() {
   const g = $('#aG'); if (g) g.onclick = loginGoogle;
@@ -1052,7 +1081,7 @@ function openShared(d) {
   }, 50);
 }
 window.addEventListener('pzshare', e => { let d = e.detail || e; if (typeof e.data === 'string') { try { d = JSON.parse(e.data); } catch (x) {} } else if (e.text) d = { text: e.text, title: e.title }; openShared(d); try { const k = PzKeys(); if (k) k.getShare(); } catch (x) {} });
-try { const k = PzKeys(); if (k) k.getShare().then(openShared).catch(() => {}); } catch (e) {}
+try { const k = PzKeys(); if (k) { k.getShare().then(openShared).catch(() => {}); k.getUrl().then(r => r && r.url && handleAuthUrl(r.url)).catch(() => {}); } } catch (e) {}
 SYNC_READY = true;
 initAuth();
 if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(() => {});

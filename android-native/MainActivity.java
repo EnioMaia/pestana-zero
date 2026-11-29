@@ -15,6 +15,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class MainActivity extends BridgeActivity {
     static volatile boolean capture = false;
     static volatile JSObject pendingShare = null;
+    static volatile String pendingUrl = null;
 
     @CapacitorPlugin(name = "PzKeys")
     public static class PzKeys extends Plugin {
@@ -22,6 +23,14 @@ public class MainActivity extends BridgeActivity {
         public void setCapture(PluginCall call) {
             capture = Boolean.TRUE.equals(call.getBoolean("on", false));
             call.resolve();
+        }
+
+        @PluginMethod
+        public void getUrl(PluginCall call) {
+            JSObject r = new JSObject();
+            if (pendingUrl != null) r.put("url", pendingUrl);
+            pendingUrl = null;
+            call.resolve(r);
         }
 
         @PluginMethod
@@ -34,7 +43,18 @@ public class MainActivity extends BridgeActivity {
 
     /* Texto recebido pelo "Compartilhar" do Android */
     private void readShare(Intent intent) {
-        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        if (intent == null) return;
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null
+                && "br.com.pestanazero".equals(intent.getData().getScheme())) {
+            pendingUrl = intent.getData().toString();
+            intent.setAction(Intent.ACTION_MAIN);
+            if (bridge != null && bridge.getWebView() != null) {
+                JSObject o = new JSObject(); o.put("url", pendingUrl);
+                bridge.triggerWindowJSEvent("pzurl", o.toString());
+            }
+            return;
+        }
+        if (!Intent.ACTION_SEND.equals(intent.getAction())) return;
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
         if (text == null) { CharSequence cs = intent.getCharSequenceExtra(Intent.EXTRA_TEXT); if (cs != null) text = cs.toString(); }
         if (text == null || text.trim().isEmpty()) return;

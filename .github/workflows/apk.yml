@@ -37,12 +37,19 @@ jobs:
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="br.com.pestanazero" android:host="login" />
             </intent-filter>'''
           i=s.index('</intent-filter>')+len('</intent-filter>')
           s=s[:i]+'\n            '+f+s[i:]
           open(p,'w').write(s)
           PY
           grep -q "action.SEND" $M
+          grep -q 'android:scheme="br.com.pestanazero"' $M
           cp ../../android-native/MainActivity.java app/src/main/java/br/com/pestanazero/MainActivity.java
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
