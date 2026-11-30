@@ -510,7 +510,7 @@ async function mediaLocal(s) { if (!s || !s.media) return { orig: false, stems: 
 async function mediaCard(s) {
   const box = $('#mediaBox'); if (!box) return;
   const loc = await mediaLocal(s); if (cur !== s) return;
-  const yt = s.yt ? `<div class="mrow"><span class="mic yt">${I('play')}</span><div class="grow"><b>Vídeo do YouTube</b><small>${esc(s.yt.title || 'Toca pelo player oficial · precisa de internet')}</small></div><button class="btn sm" data-m="yt">${I('play')} Assistir</button><button class="ib" data-m="ytdel" aria-label="Tirar vídeo">${I('close')}</button></div>` : '';
+  const yt = s.yt ? `<div class="mrow"><span class="mic yt">${I('play')}</span><div class="grow"><b>Vídeo do YouTube</b><small>${esc(s.yt.title ? s.yt.title + ' · ' : '')}Toca com voz e todos os instrumentos.${s.media ? '' : ' Para tirar a voz, adicione o áudio da música acima.'}</small></div><button class="btn sm" data-m="yt">${I('play')} Assistir</button><button class="ib" data-m="ytdel" aria-label="Tirar vídeo">${I('close')}</button></div>` : '';
   let au;
   if (!s.media) au = `<div class="mrow"><span class="mic">${I('music')}</span><div class="grow"><b>Áudio da música</b><small>MP3, M4A, WAV ou vídeo seu: a IA separa voz, bateria, baixo e instrumentos</small></div><button class="btn sm pri" data-m="add">${I('plus')} Adicionar</button></div>`;
   else if (!loc.orig && !loc.stems) au = `<div class="mrow"><span class="mic warn">${I('music')}</span><div class="grow"><b>${esc(s.media.name)}</b><small>O arquivo foi adicionado em outro aparelho. Adicione de novo aqui para tocar.</small></div><button class="btn sm" data-m="add">${I('plus')} Adicionar</button></div>`;
@@ -750,7 +750,7 @@ async function viewFaixas() {
   pb.onclick = () => sepChoose(need[0].s, async ok => { if (!ok) return viewFaixas(); const how = need[0].s.media.how; for (const r of need.slice(1)) { if (!(await sepRun(r.s, how))) break; } viewFaixas(); });
   $('#fxList').innerHTML = rows.length ? `<ul class="fxlist">${rows.map(({ s, loc }) => {
     const im = styleImg(styleFor(s.artist, s.genre));
-    const st = loc.stems ? ['ok', 'Faixas prontas · sem internet'] : loc.orig ? ['todo', 'Áudio original · falta separar'] : s.media ? ['warn', 'Áudio está em outro aparelho'] : ['yt', 'Só vídeo do YouTube'];
+    const st = loc.stems ? ['ok', 'Faixas prontas · sem internet'] : loc.orig ? ['todo', 'Áudio original · falta separar'] : s.media ? ['warn', 'Áudio está em outro aparelho'] : ['yt', 'Só YouTube (com voz) · adicione o áudio para separar'];
     const act = loc.stems ? `<button class="btn sm pri" data-fa="open" data-id="${s.id}">${I('sliders')} Abrir</button>`
       : loc.orig ? `<button class="btn sm pri" data-fa="sep" data-id="${s.id}">${I('spark')} Separar</button><button class="btn sm" data-fa="open" data-id="${s.id}" aria-label="Tocar original">${I('play')}</button>`
       : `<button class="btn sm" data-fa="add" data-id="${s.id}">${I('plus')} Áudio</button>`;
