@@ -557,9 +557,13 @@ function chordPop(el, s, redraw) {
 }
 
 /* ================= Importar / editar ================= */
+function bmCode() {
+  const appUrl = location.href.split('#')[0].split('?')[0];
+  return `javascript:(async()=>{const A=${JSON.stringify(appUrl)};const w=window.open('about:blank','pzq','width=460,height=340');let t=document.getElementById('pzq');if(!t){t=document.createElement('div');t.id='pzq';t.style.cssText='position:fixed;z-index:2147483647;left:0;right:0;margin:0 auto;width:max-content;bottom:24px;background:#1b1410;color:#fff;font:600 15px system-ui,sans-serif;padding:13px 20px;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.45);border:1px solid #ff8a4c;max-width:90vw';document.body.appendChild(t)}t.textContent='Importando para o Palco Cifras…';if(!window.__pzL){window.__pzL=1;addEventListener('message',e=>{if(e.data&&e.data.pz){const x=document.getElementById('pzq');if(x){x.textContent=e.data.pz;clearTimeout(window.__pzT);window.__pzT=setTimeout(()=>x.remove(),3000)}}})}let h='';try{const r=await (await fetch(location.href,{credentials:'include'})).text();const m=r.match(/<pre[\\s\\S]*?<\\/pre>/gi);if(m)h=m.sort((a,b)=>b.length-a.length)[0]}catch(e){}if(!h){const ps=[...document.querySelectorAll('pre')];if(!ps.length){if(w)w.close();t.textContent='Abra a página de uma música primeiro';setTimeout(()=>t.remove(),2500);return}h=ps.sort((a,b)=>b.textContent.length-a.textContent.length)[0].outerHTML}let ar='',bc=[];document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{const j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name;if(j.itemListElement)bc=j.itemListElement.map(i=>i.name||(i.item&&i.item.name)||'')}catch(e){}});const d=encodeURIComponent(JSON.stringify({v:4,ar,bc,url:location.href,h:'<title>'+document.title.replace(/</g,'')+'</title>'+h}));if(w)w.location.href=A+'#quick:'+d;else location.href=A+'#import:'+d})()`;
+}
 function viewImport(pre, edit) {
   const appUrl = location.href.split('#')[0].split('?')[0];
-  const bm = `javascript:(async()=>{const A=${JSON.stringify(appUrl)};const w=window.open('about:blank','pzq','width=460,height=340');let t=document.getElementById('pzq');if(!t){t=document.createElement('div');t.id='pzq';t.style.cssText='position:fixed;z-index:2147483647;left:0;right:0;margin:0 auto;width:max-content;bottom:24px;background:#1b1410;color:#fff;font:600 15px system-ui,sans-serif;padding:13px 20px;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.45);border:1px solid #ff8a4c;max-width:90vw';document.body.appendChild(t)}t.textContent='Importando para o Palco Cifras…';if(!window.__pzL){window.__pzL=1;addEventListener('message',e=>{if(e.data&&e.data.pz){const x=document.getElementById('pzq');if(x){x.textContent=e.data.pz;clearTimeout(window.__pzT);window.__pzT=setTimeout(()=>x.remove(),3000)}}})}let h='';try{const r=await (await fetch(location.href,{credentials:'include'})).text();const m=r.match(/<pre[\\s\\S]*?<\\/pre>/gi);if(m)h=m.sort((a,b)=>b.length-a.length)[0]}catch(e){}if(!h){const ps=[...document.querySelectorAll('pre')];if(!ps.length){if(w)w.close();t.textContent='Abra a página de uma música primeiro';setTimeout(()=>t.remove(),2500);return}h=ps.sort((a,b)=>b.textContent.length-a.textContent.length)[0].outerHTML}let ar='',bc=[];document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{const j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name;if(j.itemListElement)bc=j.itemListElement.map(i=>i.name||(i.item&&i.item.name)||'')}catch(e){}});const d=encodeURIComponent(JSON.stringify({v:4,ar,bc,url:location.href,h:'<title>'+document.title.replace(/</g,'')+'</title>'+h}));if(w)w.location.href=A+'#quick:'+d;else location.href=A+'#import:'+d})()`;
+  const bm = bmCode();
   const s = edit || {};
   const v = pre || {};
   main.innerHTML = `<section class="wrap narrow">
@@ -1744,8 +1748,33 @@ const BR = { count: 0 };
 function openCifraBrowser(url) {
   const K = PzKeys();
   if (K && K.openBrowser && isNative()) { BR.count = 0; K.openBrowser({ url: url || 'https://www.cifraclub.com.br/' }); return; }
-  go('import', { tab: 'cc' });
-  setTimeout(() => toast('O navegador de cifras funciona no app Android. No navegador, use o botão "Salvar cifra".'), 400);
+  webBrowse(url);
+}
+const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isMobileWeb = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || isIOS();
+const APK = 'https://github.com/EnioMaia/pestana-zero/releases/latest/download/palco-cifras.apk';
+function webBrowse(url) {
+  const site = url || 'https://www.cifraclub.com.br/';
+  const ios = isIOS(), mob = isMobileWeb();
+  openPop(`<div class="pbox wbr" role="dialog" aria-modal="true" aria-label="Navegar e importar">
+    <h3>Navegar e importar</h3>
+    <p class="muted">Site nenhum consegue abrir outro site por dentro e ler a cifra; por isso o navegador com botão de importar fica no app Android.</p>
+    ${ios ? '' : `<a class="btn pri big wfull" href="${APK}">${I('phone')} Baixar o app Android</a><p class="muted sm">Lá você navega no Cifra Club e importa com um toque, sem atalho.</p>`}
+    <div class="wsteps"><b>${ios ? 'No iPhone' : 'Ou aqui no navegador'}: atalho "pz"</b>
+      <ol>
+        <li>Toque em <b>Copiar atalho</b>.</li>
+        <li>No ${ios ? 'Safari' : 'Chrome'}, salve qualquer página nos favoritos, edite esse favorito, troque o nome para <b>pz</b> e cole o código no lugar do endereço.</li>
+        <li>Em cada cifra do Cifra Club, ${ios ? 'abra os favoritos e toque em <b>pz</b>' : 'digite <b>pz</b> na barra de endereço e toque no favorito <b>pz</b> que aparece'}. A música entra na biblioteca e você continua navegando.</li>
+      </ol>
+      <div class="row"><button class="btn" id="wbCp">${I('link')} Copiar atalho</button><a class="btn pri" id="wbGo" href="${esc(site)}" target="_blank" rel="noopener">${I('globe')} Abrir Cifra Club</a></div>
+    </div>
+    <button class="btn ghost wfull" id="wbPaste">Prefiro copiar e colar a letra</button>
+  </div>`, e => {
+    if (e.target === $('#pop')) return closePop();
+    if (e.target.closest('#wbCp')) { navigator.clipboard.writeText(bmCode()).then(() => toast('Atalho copiado. Agora cole no endereço do favorito "pz".'), () => { closePop(); go('import', { tab: 'cc' }); }); }
+    if (e.target.closest('#wbPaste')) { closePop(); go('import'); }
+  });
+  if (!mob) { /* no computador o botão de arrastar é mais simples */ }
 }
 function importFromBrowser(d) {
   const K = PzKeys(); const say = (text, ok) => { try { K && K.browserStatus({ text, ok: !!ok }); } catch (e) {} };
