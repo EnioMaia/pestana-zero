@@ -1010,7 +1010,7 @@ const tnLbl = (tn, i) => tnName(tn, i) + (Math.floor(tn.notes[i] / 12) - 1);
 function tuning() { return TUNINGS.find(t => t.id === (S().tuning || 'std')) || TUNINGS[0]; }
 function nsdfPitch(buf, sr, fMin, fMax) {
   const n = buf.length; let rms = 0; for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
-  rms = Math.sqrt(rms / n); if (rms < 0.006) return { f: -1, rms };
+  rms = Math.sqrt(rms / n); if (rms < 0.0025) return { f: -1, rms };
   const tMin = Math.max(2, Math.floor(sr / fMax)), tMax = Math.min(Math.floor(n / 2), Math.ceil(sr / fMin));
   const W = n - tMax, nsdf = new Float32Array(tMax + 2);
   for (let t = tMin - 1; t <= tMax + 1; t++) {
@@ -1056,7 +1056,9 @@ function tunerLoop() {
     TU.midi = med;
     const ref = tgt != null ? tgt : Math.round(med);
     TU.cents = (med - ref) * 100; TU.ref = ref; TU.seen = now;
-  } else if (now - (TU.seen || 0) > 700) { TU.hist = []; TU.ref = null; }
+    // conta leituras boas (não exige tempo contínuo: cordas agudas somem rápido)
+    if (TU.hist.length >= 3) { const a = Math.abs(TU.cents); if (a <= 6) TU.okN = (TU.okN || 0) + 1; else if (a <= 15) TU.okN = Math.max(0, (TU.okN || 0) - 1); else TU.okN = 0; }
+  } else if (now - (TU.seen || 0) > 1200) { TU.hist = []; TU.ref = null; }
   // ponteiro suave (interpolação a cada quadro)
   const target = TU.ref == null ? 0 : Math.max(-50, Math.min(50, TU.cents));
   TU.shown += (target - TU.shown) * 0.35;
@@ -1066,7 +1068,8 @@ function tunerDraw(now) {
   const nd = $('#tNeedle'); if (!nd) return;
   const has = TU.ref != null, c = TU.cents, ac2 = Math.abs(c);
   nd.style.left = (50 + TU.shown) + '%';
-  const ok = has && ac2 <= 4, near = has && ac2 <= 12;
+  const hb = $('#tHold'); if (hb) hb.style.width = Math.min(100, (TU.okN || 0) / 14 * 100) + '%';
+  const ok = has && ac2 <= 5, near = has && ac2 <= 12;
   nd.className = ok ? 'ok' : near ? 'near' : '';
   const box = $('#tuner'); box.classList.toggle('isok', ok);
   const msg = $('#tMsg'), cents = $('#tCents');
@@ -1078,8 +1081,7 @@ function tunerDraw(now) {
   if (TU.mode === 'guided' && c < -600) { msg.textContent = 'Muito frouxa: aperte devagar, ¼ de volta por vez'; msg.className = 'tmsg'; TU.okSince = 0; return; }
   if (ok) {
     msg.textContent = '✓ Afinada! Segure…'; msg.className = 'tmsg good';
-    if (!TU.okSince) TU.okSince = now;
-    if (TU.mode === 'guided' && now - TU.okSince > 900 && !TU.advT) tunerStringDone();
+    if (TU.mode === 'guided' && (TU.okN || 0) >= 14 && !TU.advT) tunerStringDone();
   } else {
     TU.okSince = 0;
     msg.textContent = c < 0 ? (ac2 > 30 ? '↑ Aperte a tarraxa (som grave)' : '↑ Aperte só um pouquinho') : (ac2 > 30 ? '↓ Afrouxe a tarraxa (som agudo)' : '↓ Afrouxe só um pouquinho');
@@ -1091,7 +1093,7 @@ function tunerStringDone() {
   if (!TU.done.includes(TU.step)) TU.done.push(TU.step);
   tunerChime(); if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
   TU.advT = setTimeout(() => {
-    TU.advT = 0; TU.okSince = 0; TU.hist = []; TU.ref = null;
+    TU.advT = 0; TU.okSince = 0; TU.okN = 0; TU.hist = []; TU.ref = null;
     const next = [0, 1, 2, 3, 4, 5].find(i => !TU.done.includes(i));
     if (next == null) return tunerFinish();
     TU.step = next; tunerPaint();
@@ -1130,22 +1132,23 @@ function tunerPaint() {
     <div class="tgt"><b id="tNote" class="bignum">${g ? tnLbl(tn, TU.step) : '—'}</b>${g ? `<span>${STR_NAME[TU.step]}</span>` : ''}</div>
     <div class="tscale"><span>♭</span><div class="meter fine"><i class="zone"></i><i id="tNeedle"></i></div><span>♯</span></div>
     <div class="trow"><span id="tCents" class="muted"> </span><span id="tHz" class="muted"> </span></div>
-    <div id="tMsg" class="tmsg">Toque a corda</div>
+    <div id="tMsg" class="tmsg">Toque a corda</div>${g ? '<div class="thold"><i id="tHold"></i></div>' : ''}
     ${g ? `<div class="row tstrs">${tn.notes.map((m, i) => `<button class="tstr${i === TU.step ? ' cur' : ''}${TU.done.includes(i) ? ' done' : ''}" data-ts="${i}">${6 - i}ª ${tnName(tn, i)}${TU.done.includes(i) ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
-    <div class="row wrapr">${g ? `<button class="btn" data-tu="ref">${I('play')} Ouvir a nota</button><button class="btn" data-tu="skip">Pular corda</button>` : ''}<button class="btn" data-tu="stop">Terminar</button></div>`;
+    <div class="row wrapr">${g ? `<button class="btn" data-tu="ref">${I('play')} Ouvir a nota</button><button class="btn" data-tu="skip">Próxima corda ›</button>` : ''}<button class="btn" data-tu="stop">Terminar</button></div>`;
 }
 function bindTuner() {
   const box = $('#tuner'); if (!box) return;
   box.onclick = e => {
     const ch = e.target.closest('[data-tun]'); if (ch) { S().tuning = ch.dataset.tun; save(); TU.tun = null; return tunerPaint(); }
-    const st = e.target.closest('[data-ts]'); if (st) { clearTimeout(TU.advT); TU.advT = 0; TU.step = +st.dataset.ts; TU.done = TU.done.filter(i => i !== TU.step); TU.hist = []; TU.ref = null; TU.okSince = 0; return tunerPaint(); }
+    const st = e.target.closest('[data-ts]'); if (st) { clearTimeout(TU.advT); TU.advT = 0; TU.step = +st.dataset.ts; TU.done = TU.done.filter(i => i !== TU.step); TU.hist = []; TU.ref = null; TU.okSince = 0; TU.okN = 0; return tunerPaint(); }
     const b = e.target.closest('[data-tu]'); if (!b) return;
     const k = b.dataset.tu;
     if (k === 'start') { TU.done = []; TU.step = 0; tunerStart('guided'); }
     if (k === 'free') tunerStart('free');
     if (k === 'stop') { tunerStop(); }
     if (k === 'ref') tunerRef(TU.step);
-    if (k === 'skip') { const next = [0, 1, 2, 3, 4, 5].find(i => i > TU.step && !TU.done.includes(i)); if (next == null) return tunerFinish(); TU.step = next; TU.hist = []; TU.ref = null; TU.okSince = 0; tunerPaint(); }
+    if (k === 'skip' && (TU.okN || 0) >= 3 && !TU.advT) return tunerStringDone();
+    if (k === 'skip') { const next = [0, 1, 2, 3, 4, 5].find(i => i > TU.step && !TU.done.includes(i)); if (next == null) return tunerFinish(); TU.step = next; TU.hist = []; TU.ref = null; TU.okSince = 0; TU.okN = 0; tunerPaint(); }
     if (k === 'again') { if (TU.done.length >= 6) TU.done = []; TU.step = [0, 1, 2, 3, 4, 5].find(i => !TU.done.includes(i)) || 0; TU.phase = 'idle'; tunerStart('guided'); }
     if (k === 'reset') { TU.done = []; TU.phase = 'idle'; tunerPaint(); }
   };
