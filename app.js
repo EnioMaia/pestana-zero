@@ -754,10 +754,10 @@ async function viewFaixas() {
     const act = loc.stems ? `<button class="btn sm pri" data-fa="open" data-id="${s.id}">${I('sliders')} Abrir</button>`
       : loc.orig ? `<button class="btn sm pri" data-fa="sep" data-id="${s.id}">${I('spark')} Separar</button><button class="btn sm" data-fa="open" data-id="${s.id}" aria-label="Tocar original">${I('play')}</button>`
       : `<button class="btn sm" data-fa="add" data-id="${s.id}">${I('plus')} Áudio</button>`;
-    return `<li><span class="pth${im ? '' : ' q'}"${im ? ` style="background-image:url(${im})"` : ''}>${im ? '' : '?'}</span><a class="grow" href="#song-${s.id}"><b>${esc(s.title)}</b><small><i class="pdot ${st[0]}"></i>${st[1]}${s.yt && s.media ? ' · YouTube' : ''}${s.media && s.media.dur ? ' · ' + fmtT(s.media.dur) : ''}</small></a>${act}</li>`;
+    return `<li><span class="pth${im ? '' : ' q'}"${im ? ` style="background-image:url(${im})"` : ''}>${im ? '' : '?'}</span><a class="grow" href="#song-${s.id}"><b>${esc(s.title)}</b><small><i class="pdot ${st[0]}"></i>${st[1]}${String(s.text || '').trim() ? '' : ' · sem cifra'}${s.yt && s.media ? ' · YouTube' : ''}${s.media && s.media.dur ? ' · ' + fmtT(s.media.dur) : ''}</small></a>${act}</li>`;
   }).join('')}</ul>` : `<div class="empty">${I('sliders')}<p>Nenhuma música com áudio ainda. Toque em <b>Adicionar áudio</b> e escolha um MP3, M4A, WAV ou vídeo do seu celular.</p></div>`;
   $('#fxList').onclick = e => { const b = e.target.closest('[data-fa]'); if (!b) return; const s = songById(b.dataset.id), k = b.dataset.fa;
-    if (k === 'open') return fxOpen(s);
+    if (k === 'open') { location.hash = 'song-' + s.id; setTimeout(() => { if (cur === s) fxOpen(s); }, 400); return; }
     if (k === 'sep') return sepChoose(s, () => viewFaixas());
     if (k === 'add') return faixaPick(f => faixaSet(s, f)); };
   try { const u = await PZM.usage(); if (u && u.usage) $('#fxUse').textContent = 'Ocupando ' + (u.usage / 1048576).toFixed(0) + ' MB neste aparelho.'; } catch (e) {}
@@ -768,13 +768,15 @@ function faixaPick(cb) {
 }
 async function faixaSet(s, f) { await mediaSet(s, f); if (s.media && !hasStems(s)) sepChoose(s, () => { if (location.hash === '#faixas') viewFaixas(); }); if (location.hash === '#faixas') viewFaixas(); }
 function faixaAdd() {
-  faixaPick(f => sheetMenu('Para qual música é este áudio?', [
+  faixaPick(f => { const c0 = PZM.ytClean((f.name || '').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ')), m = D.songs.find(x => String(x.text || '').trim() && sameSong(x, c0.title, c0.artist));
+  sheetMenu('Para qual música é este áudio?', [
+    ...(m ? [['music', 'Juntar à cifra: ' + m.title + (m.artist ? ' — ' + m.artist : ''), () => faixaSet(m, f)]] : []),
     ['plus', 'Nova música: ' + (f.name || 'áudio').replace(/\.[^.]+$/, '').slice(0, 40), () => {
       const c = PZM.ytClean((f.name || 'Áudio').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '));
       const s = newSong({ title: c.title || 'Áudio', artist: c.artist || '', text: '', genre: '' }); D.songs.push(s); save(); faixaSet(s, f);
     }],
     ['lib', 'Escolher uma música da biblioteca', () => pickSong('Juntar o áudio a qual música?', 'Escolher', s => faixaSet(s, f))]
-  ]));
+  ]); });
 }
 
 /* ================= Início (estilo streaming) ================= */
@@ -1107,6 +1109,7 @@ function viewSong(s) {
     const sh = $('#sheet');
     sh.style.fontSize = S().font + 'px'; sh.classList.toggle('two', !!s.cols); $('#cols').checked = !!s.cols;
     $('#clean').checked = !!s.clean;
+    if (!String(s.text || '').trim()) { sh.innerHTML = noCifraCard(s); return; }
     sh.innerHTML = P.renderSheet(s.text, s); fitSheet(sh, S().font);
     const chg = $$('.ch.chg', sh).length;
     const rk = realKey(s);
@@ -1294,6 +1297,7 @@ function viewImport(pre, edit) {
     if (!r.text.trim()) return toast('Cole a cifra antes de salvar');
     const genre = $('#fG').value.trim();
     if (edit) { Object.assign(edit, { title: r.meta.title || 'Sem título', artist: r.meta.artist, key: r.meta.key, bpm: r.meta.bpm, text: r.text, genre }); save(); location.hash = 'song-' + edit.id; }
+    else if (cifraTarget(r.meta.title, r.meta.artist)) { const tg = fillCifra(cifraTarget(r.meta.title, r.meta.artist), { title: r.meta.title, artist: r.meta.artist, key: r.meta.key, text: r.text, genre: styleFor(r.meta.artist, genre) }); toast('Cifra salva junto com o áudio'); location.hash = 'song-' + tg.id; }
     else { const ns = newSong({ title: r.meta.title || 'Sem título', artist: r.meta.artist || '', key: r.meta.key || '', bpm: r.meta.bpm || 80, text: r.text, genre: styleFor(r.meta.artist, genre), clean: !!($('#fClean') && $('#fClean').checked) });
       S().cleanDefault = ns.clean;
       D.songs.push(ns); save(); toast('Cifra salva'); location.hash = 'song-' + ns.id; }
@@ -2629,12 +2633,47 @@ function viewTest(ref) {
   let confirm2 = false;
 }
 
+/* Músicas que vieram do áudio ou do YouTube ainda sem cifra: a cifra importada entra nelas */
+function sameSong(a, title, artist) {
+  const x = norm(a.title), t = norm(title); if (!x || !t) return false;
+  const tOk = x === t || (Math.min(x.length, t.length) > 3 && (x.includes(t) || t.includes(x)));
+  const ar = norm(a.artist || ''), br = norm(artist || '');
+  return tOk && (!ar || !br || ar === br || ar.includes(br) || br.includes(ar));
+}
+function cifraTarget(title, artist) {
+  const f = BR.fill && songById(BR.fill);
+  if (f && !String(f.text || '').trim()) return f;
+  return D.songs.find(x => !String(x.text || '').trim() && sameSong(x, title, artist)) || null;
+}
+function fillCifra(t, o) {
+  Object.assign(t, { text: o.text, key: o.key || t.key || '', src: o.src || t.src || '' });
+  if (o.artist && !t.artist) t.artist = o.artist;
+  if (o.title && (!t.title || /v[ií]deo do youtube|^áudio$/i.test(t.title))) t.title = o.title;
+  if (o.genre && !t.genre) t.genre = o.genre;
+  if (o.clean != null && t.clean == null) t.clean = o.clean;
+  if (BR.fill === t.id) BR.fill = null;
+  save(); return t;
+}
+function noCifraCard(s) {
+  return `<div class="nocifra">${I('guitar')}<b>Esta música ainda não tem cifra</b><p class="muted">Busque no Cifra Club ou cole a cifra: ela entra aqui mesmo, junto com o áudio e o vídeo.</p>
+    <div class="row wrapr"><button class="btn pri" data-nc="find">${I('search')} Buscar no Cifra Club</button><button class="btn" data-nc="paste">${I('edit')} Colar a cifra</button></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-nc]'); if (!b || !cur) return;
+  if (b.dataset.nc === 'paste') { location.hash = 'edit-' + cur.id; return; }
+  BR.fill = cur.id;
+  const q = encodeURIComponent(((cur.title || '') + ' ' + (cur.artist || '')).trim());
+  openCifraBrowser('https://www.cifraclub.com.br/?q=' + q);
+});
+
 /* ================= Importação rápida pelo botão "Salvar cifra" (site) ================= */
 function addImported(r, ar, bc, url) {
   const pr = P.prepareImport(r.text, { title: r.title, artist: ar, key: r.key });
+  const genre = styleFor(ar, genreFrom(bc, ar, r.title));
+  const tg = cifraTarget(pr.meta.title, pr.meta.artist);
+  if (tg) { fillCifra(tg, { title: pr.meta.title, artist: pr.meta.artist, key: pr.meta.key, text: pr.text, src: url, genre, clean: !!S().cleanDefault }); return { ok: true, msg: '✓ Cifra junto com o áudio: ' + tg.title, song: tg }; }
   const dup = D.songs.find(s => norm(s.title) === norm(pr.meta.title) && norm(s.artist) === norm(pr.meta.artist));
   if (dup) return { ok: false, msg: 'Já está na biblioteca: ' + dup.title };
-  const genre = styleFor(ar, genreFrom(bc, ar, r.title));
   const ns = newSong({ title: pr.meta.title || 'Sem título', artist: pr.meta.artist || '', key: pr.meta.key || '', text: pr.text, clean: !!S().cleanDefault, src: url || '', genre });
   D.songs.push(ns); save();
   return { ok: true, msg: '✓ ' + ns.title + ' importada' + (genre ? ' · ' + genre : ''), song: ns };
@@ -2708,6 +2747,8 @@ function importFromBrowser(d) {
   if (o.ar) r.artist = o.ar;
   const pr = P.prepareImport(r.text, { title: r.title, artist: r.artist, key: r.key });
   const genre = styleFor(r.artist, genreFrom(o.bc, r.artist, r.title));
+  const tg = cifraTarget(pr.meta.title, pr.meta.artist);
+  if (tg) { fillCifra(tg, { title: pr.meta.title, artist: pr.meta.artist, key: pr.meta.key, text: pr.text, src: d.url || '', genre, clean: !!S().cleanDefault }); BR.count++; return say('✓ Cifra junto com o áudio: ' + tg.title, true); }
   const dup = D.songs.find(s => norm(s.title) === norm(pr.meta.title) && norm(s.artist) === norm(pr.meta.artist));
   if (dup) return say('Já está na biblioteca: ' + dup.title, false);
   const ns = newSong({ title: pr.meta.title || 'Sem título', artist: pr.meta.artist || '', key: pr.meta.key || '', text: pr.text, clean: !!S().cleanDefault, src: d.url || '', genre });
@@ -2719,7 +2760,7 @@ function initBrowserBridge() {
   try {
     K.addListener('cifra', importFromBrowser);
     K.addListener('ytadd', ytFromBrowser);
-    K.addListener('browserClosed', () => { if (BR.mode === 'yt') { BR.mode = ''; return route(); } if (BR.count) toast(BR.count + (BR.count === 1 ? ' cifra importada' : ' cifras importadas')); BR.count = 0; if ((location.hash || '#lib') === '#lib') route(); else location.hash = 'lib'; });
+    K.addListener('browserClosed', () => { if (BR.mode === 'yt') { BR.mode = ''; return route(); } if (cur && (location.hash || '').startsWith('#song-')) { BR.fill = null; BR.count = 0; return route(); } if (BR.count) toast(BR.count + (BR.count === 1 ? ' cifra importada' : ' cifras importadas')); BR.count = 0; if ((location.hash || '#lib') === '#lib') route(); else location.hash = 'lib'; });
   } catch (e) {}
 }
 
