@@ -992,38 +992,164 @@ function metroStart(bpm, beats) {
 const metroSet = bpm => { M.bpm = bpm; };
 function metroStop() { clearInterval(M.timer); M.timer = 0; $$('.beat').forEach(d => d.classList.remove('on')); }
 
-const TU = { stream: null, raf: 0 };
-function tunerStart() {
+/* ================= Afinador guiado =================
+   Detecção por NSDF (método McLeod), procurando só perto da corda escolhida: mais estável,
+   sem pular de oitava. Ponteiro suavizado; desliga o microfone sozinho ao terminar. */
+const TUNINGS = [
+  { id: 'std', name: 'Padrão', notes: [40, 45, 50, 55, 59, 64], tip: 'A afinação de quase todas as cifras.' },
+  { id: 'half', name: 'Meio tom abaixo', notes: [39, 44, 49, 54, 58, 63], names: ['Eb', 'Ab', 'Db', 'Gb', 'Bb', 'Eb'], tip: 'Cordas mais soltas: mais fácil de apertar e a voz fica meio tom mais grave.' },
+  { id: 'dropd', name: 'Drop D', notes: [38, 45, 50, 55, 59, 64], tip: 'Só a 6ª corda desce um tom: graves mais cheios.' },
+  { id: 'whole', name: 'Um tom abaixo', notes: [38, 43, 48, 53, 57, 62], names: ['D', 'G', 'C', 'F', 'A', 'D'], tip: 'Bem mais macio de tocar; ótimo para voz grave.' }
+];
+const STR_NAME = ['6ª corda (a mais grossa)', '5ª corda', '4ª corda', '3ª corda', '2ª corda', '1ª corda (a mais fina)'];
+const TU = { stream: null, raf: 0, an: null, buf: null, step: 0, done: [], tun: null, mode: 'guided', hist: [], cents: 0, shown: 0, okSince: 0, lastSound: 0, phase: 'idle', advT: 0 };
+const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+const noteLbl = m => P.nm(m) + (Math.floor(m / 12) - 1);
+const tnName = (tn, i) => (tn.names ? tn.names[i] : P.nm(tn.notes[i]));
+const tnLbl = (tn, i) => tnName(tn, i) + (Math.floor(tn.notes[i] / 12) - 1);
+function tuning() { return TUNINGS.find(t => t.id === (S().tuning || 'std')) || TUNINGS[0]; }
+function nsdfPitch(buf, sr, fMin, fMax) {
+  const n = buf.length; let rms = 0; for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / n); if (rms < 0.006) return { f: -1, rms };
+  const tMin = Math.max(2, Math.floor(sr / fMax)), tMax = Math.min(Math.floor(n / 2), Math.ceil(sr / fMin));
+  const W = n - tMax, nsdf = new Float32Array(tMax + 2);
+  for (let t = tMin - 1; t <= tMax + 1; t++) {
+    let ac2 = 0, m = 0;
+    for (let j = 0; j < W; j++) { const x = buf[j], y = buf[j + t]; ac2 += x * y; m += x * x + y * y; }
+    nsdf[t] = m ? 2 * ac2 / m : 0;
+  }
+  let best = 0; for (let t = tMin; t <= tMax; t++) if (nsdf[t] > best) best = nsdf[t];
+  if (best < 0.6) return { f: -1, rms };
+  // primeiro pico acima de 90% do maior (evita pegar a oitava de baixo)
+  let tp = -1;
+  for (let t = tMin; t <= tMax; t++) if (nsdf[t] >= 0.9 * best && nsdf[t] >= nsdf[t - 1] && nsdf[t] >= nsdf[t + 1]) { tp = t; break; }
+  if (tp < 0) return { f: -1, rms };
+  const x1 = nsdf[tp - 1], x2 = nsdf[tp], x3 = nsdf[tp + 1], d = x1 - 2 * x2 + x3;
+  const shift = d ? 0.5 * (x1 - x3) / d : 0;
+  return { f: sr / (tp + shift), rms, clarity: best };
+}
+function tunerTarget() { const t = TU.tun || tuning(); return t.notes[TU.step]; }
+function tunerStart(mode) {
+  TU.mode = mode || 'guided'; TU.tun = tuning();
+  if (TU.mode === 'guided' && !TU.done.length) TU.step = 0;
   navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(st => {
-    TU.stream = st; const ctx = ac(), src = ctx.createMediaStreamSource(st), an = ctx.createAnalyser(); an.fftSize = 4096; src.connect(an);
-    const buf = new Float32Array(an.fftSize);
-    const loop = () => {
-      TU.raf = requestAnimationFrame(loop); an.getFloatTimeDomainData(buf);
-      const f = autoCorr(buf, ctx.sampleRate);
-      if (f < 0) return;
-      const midi = 69 + 12 * Math.log2(f / 440), n = Math.round(midi), cents = Math.round((midi - n) * 100);
-      $('#tNote').textContent = P.nm(n) + (Math.floor(n / 12) - 1); $('#tHz').textContent = f.toFixed(1) + ' Hz';
-      $('#tNeedle').style.left = (50 + cents) + '%'; $('#tCents').textContent = (cents > 0 ? '+' : '') + cents + ' cents';
-      $('#tNeedle').classList.toggle('ok', Math.abs(cents) < 5);
-      let bi = 0; TUNE.forEach((m, i) => { if (Math.abs(m - midi) < Math.abs(TUNE[bi] - midi)) bi = i; });
-      $$('.tstr').forEach((el, i) => el.classList.toggle('on', i === bi && Math.abs(TUNE[bi] - midi) < 2));
-    };
-    loop(); $('#tBtn').textContent = 'Parar afinador';
+    TU.stream = st; const ctx = ac(), src = ctx.createMediaStreamSource(st);
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 55;
+    const an = ctx.createAnalyser(); an.fftSize = 4096; src.connect(hp); hp.connect(an);
+    TU.an = an; TU.buf = new Float32Array(an.fftSize); TU.hist = []; TU.cents = 0; TU.shown = 0; TU.okSince = 0; TU.lastSound = performance.now(); TU.phase = 'run';
+    tunerPaint(); tunerLoop();
   }).catch(() => toast('Sem acesso ao microfone'));
 }
-function tunerStop() { cancelAnimationFrame(TU.raf); try { TU.stream && TU.stream.getTracks().forEach(t => t.stop()); } catch (e) {} TU.stream = null; const b = $('#tBtn'); if (b) b.textContent = 'Ligar afinador'; }
-function autoCorr(buf, sr) {
-  let rms = 0; for (const v of buf) rms += v * v; if (Math.sqrt(rms / buf.length) < 0.01) return -1;
-  let r1 = 0, r2 = buf.length - 1; const th = 0.2;
-  for (let i = 0; i < buf.length / 2; i++) if (Math.abs(buf[i]) < th) { r1 = i; break; }
-  for (let i = 1; i < buf.length / 2; i++) if (Math.abs(buf[buf.length - i]) < th) { r2 = buf.length - i; break; }
-  const b = buf.slice(r1, r2), n = b.length, c = new Float32Array(n);
-  for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++) c[i] += b[j] * b[j + i];
-  let d = 0; while (d < n - 1 && c[d] > c[d + 1]) d++;
-  let mx = -1, mp = -1; for (let i = d; i < n; i++) if (c[i] > mx) { mx = c[i]; mp = i; }
-  if (mp <= 0) return -1;
-  const x1 = c[mp - 1] || 0, x2 = c[mp], x3 = c[mp + 1] || 0, a = (x1 + x3 - 2 * x2) / 2, bb = (x3 - x1) / 2;
-  const T0 = a ? mp - bb / (2 * a) : mp; return sr / T0;
+function tunerLoop() {
+  TU.raf = requestAnimationFrame(tunerLoop);
+  const ctx = ac(), now = performance.now();
+  TU.an.getFloatTimeDomainData(TU.buf);
+  let fMin = 60, fMax = 1000, tgt = null;
+  if (TU.mode === 'guided') { tgt = tunerTarget(); fMin = midiHz(tgt - 14); fMax = midiHz(tgt + 6); }
+  const r = nsdfPitch(TU.buf, ctx.sampleRate, fMin, fMax);
+  // sem som por 90 s: desliga sozinho
+  if (r.f > 0) TU.lastSound = now; else if (now - TU.lastSound > 90000) { tunerStop(); toast('Afinador desligado por falta de som'); return; }
+  if (r.f > 0) {
+    const midi = 69 + 12 * Math.log2(r.f / 440);
+    TU.hist.push(midi); if (TU.hist.length > 7) TU.hist.shift();
+    const med = TU.hist.slice().sort((x, y) => x - y)[TU.hist.length >> 1];
+    TU.midi = med;
+    const ref = tgt != null ? tgt : Math.round(med);
+    TU.cents = (med - ref) * 100; TU.ref = ref; TU.seen = now;
+  } else if (now - (TU.seen || 0) > 700) { TU.hist = []; TU.ref = null; }
+  // ponteiro suave (interpolação a cada quadro)
+  const target = TU.ref == null ? 0 : Math.max(-50, Math.min(50, TU.cents));
+  TU.shown += (target - TU.shown) * 0.35;
+  tunerDraw(now);
+}
+function tunerDraw(now) {
+  const nd = $('#tNeedle'); if (!nd) return;
+  const has = TU.ref != null, c = TU.cents, ac2 = Math.abs(c);
+  nd.style.left = (50 + TU.shown) + '%';
+  const ok = has && ac2 <= 4, near = has && ac2 <= 12;
+  nd.className = ok ? 'ok' : near ? 'near' : '';
+  const box = $('#tuner'); box.classList.toggle('isok', ok);
+  const msg = $('#tMsg'), cents = $('#tCents');
+  if (!has) { msg.textContent = TU.mode === 'guided' ? 'Toque só a ' + STR_NAME[TU.step] + ', solta' : 'Toque uma corda'; msg.className = 'tmsg'; cents.textContent = ' '; $('#tHz').textContent = ' '; if (TU.mode !== 'guided') $('#tNote').textContent = '—'; TU.okSince = 0; return; }
+  cents.textContent = (c > 0 ? '+' : '') + Math.round(c) + ' cents';
+  $('#tHz').textContent = midiHz(TU.midi).toFixed(1) + ' Hz';
+  if (TU.mode !== 'guided') $('#tNote').textContent = noteLbl(TU.ref);
+  if (TU.mode === 'guided' && c > 150) { msg.textContent = '⚠ Alto demais! Afrouxe já para não quebrar a corda'; msg.className = 'tmsg danger'; TU.okSince = 0; return; }
+  if (TU.mode === 'guided' && c < -600) { msg.textContent = 'Muito frouxa: aperte devagar, ¼ de volta por vez'; msg.className = 'tmsg'; TU.okSince = 0; return; }
+  if (ok) {
+    msg.textContent = '✓ Afinada! Segure…'; msg.className = 'tmsg good';
+    if (!TU.okSince) TU.okSince = now;
+    if (TU.mode === 'guided' && now - TU.okSince > 900 && !TU.advT) tunerStringDone();
+  } else {
+    TU.okSince = 0;
+    msg.textContent = c < 0 ? (ac2 > 30 ? '↑ Aperte a tarraxa (som grave)' : '↑ Aperte só um pouquinho') : (ac2 > 30 ? '↓ Afrouxe a tarraxa (som agudo)' : '↓ Afrouxe só um pouquinho');
+    msg.className = 'tmsg' + (near ? ' near' : '');
+  }
+}
+function tunerChime() { try { const ctx = ac(), t = ctx.currentTime; [0, 0.09].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = i ? 1318 : 988; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.18, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.25); o.connect(g).connect(ctx.destination); o.start(t + d); o.stop(t + d + 0.3); }); } catch (e) {} }
+function tunerStringDone() {
+  if (!TU.done.includes(TU.step)) TU.done.push(TU.step);
+  tunerChime(); if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+  TU.advT = setTimeout(() => {
+    TU.advT = 0; TU.okSince = 0; TU.hist = []; TU.ref = null;
+    const next = [0, 1, 2, 3, 4, 5].find(i => !TU.done.includes(i));
+    if (next == null) return tunerFinish();
+    TU.step = next; tunerPaint();
+  }, 900);
+  tunerPaint();
+}
+function tunerFinish() {
+  tunerStop(true); TU.phase = 'done'; S().tunedAt = Date.now(); save(); tunerPaint();
+}
+function tunerStop(keep) {
+  cancelAnimationFrame(TU.raf); clearTimeout(TU.advT); TU.advT = 0;
+  try { TU.stream && TU.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  TU.stream = null; TU.an = null;
+  if (!keep) { TU.phase = 'idle'; }
+  if ($('#tuner')) tunerPaint();
+}
+function tunerRef(i) { try { pluck((TU.tun || tuning()).notes[i], ac().currentTime + 0.02, 0.28); } catch (e) {} }
+function tunerPaint() {
+  const box = $('#tuner'); if (!box) return;
+  const tn = TU.tun || tuning(), on = !!TU.stream;
+  if (TU.phase === 'done' && !on) {
+    box.innerHTML = `<div class="tdone"><b class="bignum">✓</b><h3>${TU.done.length >= 6 ? 'Violão afinado em ' + esc(tn.name) : TU.done.length + ' de 6 cordas afinadas'}</h3><p class="muted">${TU.done.length >= 6 ? 'Microfone desligado. Bom som!' : 'Microfone desligado. Toque em Conferir de novo para passar pelas cordas que ficaram.'}</p>
+      <div class="row wrapr"><button class="btn pri" data-tu="again">Conferir de novo</button><button class="btn" data-tu="reset">Outra afinação</button></div></div>`;
+    return;
+  }
+  if (!on) {
+    box.innerHTML = `<p class="muted tintro">Escolha a afinação e toque em <b>Iniciar</b>. O afinador vai corda por corda, avisa se você está apertando demais e passa sozinho para a próxima.</p>
+      <div class="tsel">${TUNINGS.map(t => `<button class="tchip${t.id === tn.id ? ' on' : ''}" data-tun="${t.id}"><b>${esc(t.name)}</b><span>${t.notes.map((m, i) => tnName(t, i)).join(' ')}</span></button>`).join('')}</div>
+      <p class="muted sm">${esc(tn.tip)}</p>
+      <div class="tsafe">${I('spark')} <span>Gire a tarraxa devagar, ¼ de volta por vez, tocando a corda enquanto gira. Se o som subir quando devia descer, gire para o outro lado.</span></div>
+      <div class="row wrapr"><button class="btn pri big" data-tu="start">${I('play')} Iniciar afinação</button><button class="btn" data-tu="free">Modo livre</button></div>`;
+    return;
+  }
+  const g = TU.mode === 'guided', tgt = g ? tn.notes[TU.step] : null;
+  box.innerHTML = `${g ? `<div class="tstep">Passo ${TU.step + 1} de 6 · ${esc(tn.name)}</div>` : '<div class="tstep">Modo livre</div>'}
+    <div class="tgt"><b id="tNote" class="bignum">${g ? tnLbl(tn, TU.step) : '—'}</b>${g ? `<span>${STR_NAME[TU.step]}</span>` : ''}</div>
+    <div class="tscale"><span>♭</span><div class="meter fine"><i class="zone"></i><i id="tNeedle"></i></div><span>♯</span></div>
+    <div class="trow"><span id="tCents" class="muted"> </span><span id="tHz" class="muted"> </span></div>
+    <div id="tMsg" class="tmsg">Toque a corda</div>
+    ${g ? `<div class="row tstrs">${tn.notes.map((m, i) => `<button class="tstr${i === TU.step ? ' cur' : ''}${TU.done.includes(i) ? ' done' : ''}" data-ts="${i}">${6 - i}ª ${tnName(tn, i)}${TU.done.includes(i) ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
+    <div class="row wrapr">${g ? `<button class="btn" data-tu="ref">${I('play')} Ouvir a nota</button><button class="btn" data-tu="skip">Pular corda</button>` : ''}<button class="btn" data-tu="stop">Terminar</button></div>`;
+}
+function bindTuner() {
+  const box = $('#tuner'); if (!box) return;
+  box.onclick = e => {
+    const ch = e.target.closest('[data-tun]'); if (ch) { S().tuning = ch.dataset.tun; save(); TU.tun = null; return tunerPaint(); }
+    const st = e.target.closest('[data-ts]'); if (st) { clearTimeout(TU.advT); TU.advT = 0; TU.step = +st.dataset.ts; TU.done = TU.done.filter(i => i !== TU.step); TU.hist = []; TU.ref = null; TU.okSince = 0; return tunerPaint(); }
+    const b = e.target.closest('[data-tu]'); if (!b) return;
+    const k = b.dataset.tu;
+    if (k === 'start') { TU.done = []; TU.step = 0; tunerStart('guided'); }
+    if (k === 'free') tunerStart('free');
+    if (k === 'stop') { tunerStop(); }
+    if (k === 'ref') tunerRef(TU.step);
+    if (k === 'skip') { const next = [0, 1, 2, 3, 4, 5].find(i => i > TU.step && !TU.done.includes(i)); if (next == null) return tunerFinish(); TU.step = next; TU.hist = []; TU.ref = null; TU.okSince = 0; tunerPaint(); }
+    if (k === 'again') { if (TU.done.length >= 6) TU.done = []; TU.step = [0, 1, 2, 3, 4, 5].find(i => !TU.done.includes(i)) || 0; TU.phase = 'idle'; tunerStart('guided'); }
+    if (k === 'reset') { TU.done = []; TU.phase = 'idle'; tunerPaint(); }
+  };
+  tunerPaint();
 }
 const REC = { mr: null, stream: null, list: [] };
 function viewTools() {
@@ -1032,10 +1158,7 @@ function viewTools() {
       <input type="range" id="mR" min="30" max="240" value="${M.bpm}" aria-label="BPM"><div class="beats">${'<i class="beat"></i>'.repeat(4)}</div>
       <div class="row wrapr"><select id="mB" class="in" aria-label="Tempos por compasso"><option value="2">2/4</option><option value="3">3/4</option><option value="4" selected>4/4</option><option value="6">6/8</option></select>
       <button class="btn" id="mTap">Bater o tempo</button><button class="btn pri" id="mGo">${M.timer ? 'Parar' : 'Iniciar'}</button></div></div>
-    <div class="tool" id="t-tuner"><h2>${I('tuner')} Afinador</h2><div class="tuner"><b id="tNote" class="bignum">—</b><span id="tHz" class="muted">toque uma corda</span>
-      <div class="meter"><i id="tNeedle"></i></div><span id="tCents" class="muted">&nbsp;</span>
-      <div class="row tstrs">${['E', 'A', 'D', 'G', 'B', 'E'].map((n, i) => `<span class="tstr">${6 - i}ª ${n}</span>`).join('')}</div></div>
-      <button class="btn pri" id="tBtn">Ligar afinador</button></div>
+    <div class="tool" id="t-tuner"><h2>${I('tuner')} Afinador guiado</h2><div id="tuner" class="tuner"></div></div>
     <div class="tool" id="t-dict"><h2>${I('book')} Dicionário de acordes</h2><input id="dIn" class="in" placeholder="Digite um acorde: F, Bm7, G#°, C7(9)…" aria-label="Acorde"><div id="dOut" class="alts"></div></div>
     <div class="tool" id="t-rec"><h2>${I('mic')} Gravar ensaio</h2><p class="muted">Grava pelo microfone para você ouvir como ficou.</p><button class="btn pri" id="rBtn">● Gravar</button><div id="rList" class="recs"></div></div>
   </div></section>`;
@@ -1045,7 +1168,7 @@ function viewTools() {
   $('#mGo').onclick = e => { if (M.timer) { metroStop(); e.target.textContent = 'Iniciar'; } else { metroStart(M.bpm, M.beats); e.target.textContent = 'Parar'; } };
   $('#mTap').onclick = () => { const now = performance.now(); tapTimes = tapTimes.filter(t => now - t < 3000); tapTimes.push(now);
     if (tapTimes.length >= 3) setB(Math.max(30, Math.min(240, Math.round(60000 / ((tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1)))))); };
-  $('#tBtn').onclick = () => TU.stream ? tunerStop() : tunerStart();
+  bindTuner();
   const dict = () => {
     const raw = $('#dIn').value.trim().replace(/^([a-g])/, c => c.toUpperCase());
     const p = raw && P.CHORD_RE.test(raw) ? P.parseChord(raw) : null;
