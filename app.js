@@ -353,7 +353,7 @@ function stylePoster(g) {
 function songPoster(s) {
   const h = hueOf(s.artist || s.title), ini = ((s.artist || s.title || '?').replace(/\(.*?\)/g, '').match(/[A-Za-zÀ-ÿ0-9]+/g) || ['?']).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const g = styleFor(s.artist, s.genre), im = styleImg(g);
-  return `<button class="hposter" data-song="${s.id}" style="--h1:hsl(${h} 55% 22%);--h2:hsl(${(h + 40) % 360} 70% 45%)">${im ? `<img src="${im}" alt="" loading="lazy" decoding="async"><span class="ptag">${esc(g)}</span>` : `<span class="pini">${esc(ini)}</span>`}${s.fav ? `<span class="pfav">${I('heart')}</span>` : ''}<span class="pcap"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${s.key ? ' · ' + esc(s.key) : ''}</small></span></button>`;
+  return `<button class="hposter" data-song="${s.id}" style="--h1:hsl(${h} 55% 22%);--h2:hsl(${(h + 40) % 360} 70% 45%)">${im ? `<img src="${im}" alt="" loading="lazy" decoding="async"><span class="ptag">${esc(g)}</span>` : `<span class="pq" aria-hidden="true">?</span><span class="ptag q">Sem estilo</span>`}${s.fav ? `<span class="pfav">${I('heart')}</span>` : ''}<span class="pcap"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${s.key ? ' · ' + esc(s.key) : ''}</small></span></button>`;
 }
 function homeRow(title, inner, extra = '') { return `<section class="hrow"><div class="hrhead"><h2>${title}</h2>${extra}</div><div class="hrail">${inner}</div></section>`; }
 function viewHome() {
