@@ -494,7 +494,8 @@ function folders(kind) {
   return arr;
 }
 function songCard(s) {
-  return `<div class="card cardx"><a class="kb" href="#song-${s.id}" tabindex="-1" aria-hidden="true">${esc((s.capo ? P.transposeTok(realKey(s), -s.capo) : realKey(s)) || '♪')}</a><a class="cl-link" href="#song-${s.id}"><span class="ct">${esc(s.title)}</span><span class="ca">${esc(s.artist || '—')}</span>
+  const sim = styleImg(styleFor(s.artist, s.genre));
+  return `<div class="card cardx"><a class="kb${sim ? ' kimg' : ''}" href="#song-${s.id}" tabindex="-1" aria-hidden="true"${sim ? ` style="--st:url(${sim})"` : ''}>${esc((s.capo ? P.transposeTok(realKey(s), -s.capo) : realKey(s)) || '♪')}</a><a class="cl-link" href="#song-${s.id}"><span class="ct">${esc(s.title)}</span><span class="ca">${esc(s.artist || '—')}</span>
       <span class="chips">${s.key ? `<span class="chip">Tom ${esc(realKey(s))}</span>` : ''}${s.capo ? `<span class="chip">Capo ${s.capo}</span>` : ''}${s.genre ? `<span class="chip">${esc(s.genre)}</span>` : ''}${s.level ? `<span class="chip ok">Facilitada</span>` : ''}</span></a>
       <span class="cacts"><button class="ib fav${s.fav ? ' on' : ''}" data-fav="${s.id}" aria-label="${s.fav ? 'Tirar dos favoritos' : 'Favoritar'}" aria-pressed="${!!s.fav}">${I('heart')}</button><button class="ib del" data-del="${s.id}" aria-label="Excluir">${I('trash')}</button></span></div>`;
 }
@@ -511,7 +512,7 @@ function bindCardActions(el, redraw) {
 }
 function folderTile(kind, f) {
   const initials = f.songs.slice(0, 3).map(s => `<i>${esc((s.title || '?').trim()[0] || '?')}</i>`).join('');
-  return `<button class="card folder" data-folder="${esc(kind + ':' + f.id)}"><span class="fic">${kind === 'key' ? `<b>${esc(f.name === 'Sem tom' ? '?' : f.name)}</b>` : I(kind === 'genre' ? 'music' : 'folder')}</span>
+  return `<button class="card folder" data-folder="${esc(kind + ':' + f.id)}"><span class="fic${kind === 'genre' && styleImg(f.name) ? ' fimg' : ''}"${kind === 'genre' && styleImg(f.name) ? ` style="--st:url(${styleImg(f.name)})"` : ''}>${kind === 'genre' && styleImg(f.name) ? '' : kind === 'key' ? `<b>${esc(f.name === 'Sem tom' ? '?' : f.name)}</b>` : I(kind === 'genre' ? 'music' : 'folder')}</span>
     <span class="fname">${esc(kind === 'key' && f.name !== 'Sem tom' ? 'Tom de ' + f.name : f.name)}</span><span class="fcount">${f.songs.length} música${f.songs.length === 1 ? '' : 's'}</span><span class="fmini">${initials}</span></button>`;
 }
 function viewLib() {
@@ -576,11 +577,19 @@ function viewFolder(ref) {
 
 /* ================= Música ================= */
 let cur = null;
+const songSty = s => { const g = styleFor(s.artist, s.genre); return { g, img: styleImg(g) }; };
+function songStylePick(s) {
+  pickStyle('Estilo de ' + s.title, g => {
+    s.genre = g; D.songs.forEach(o => { if (!o.genre && g && norm(o.artist) === norm(s.artist)) o.genre = g; });
+    save(); toast(g ? 'Estilo ' + g : 'Estilo removido');
+    if (cur === s && location.hash === '#song-' + s.id) viewSong(s);
+  });
+}
 function viewSong(s) {
   cur = s; s.used = Date.now(); save();
   main.innerHTML = `<section class="wrap song">
-    <div class="songhead"><a class="back" href="#lib">${I('back')} Biblioteca</a>
-      <div class="sh-row"><div class="sh-title"><h1>${esc(s.title)}</h1><p class="sub">${esc(s.artist || '')}</p></div>
+    <div class="songhead${songSty(s).img ? ' bnr shimg' : ''}"${songSty(s).img ? ` style="--bn:url(${songSty(s).img})"` : ''}><a class="back" href="#lib">${I('back')} Biblioteca</a>
+      <div class="sh-row"><div class="sh-title"><h1>${esc(s.title)}</h1><p class="sub">${esc(s.artist || '')}</p><button class="stychip${songSty(s).g ? '' : ' q'}" id="styS">${songSty(s).g ? I('music') + esc(songSty(s).g) : '<b>?</b> Definir estilo'}</button></div>
         <div class="sh-acts"><button class="ib fav${s.fav ? ' on' : ''}" id="favS" aria-label="Favoritar" aria-pressed="${!!s.fav}">${I('heart')}</button><button class="ib" id="more" aria-label="Mais opções">${I('more')}</button></div></div>
       <div class="cta"><button class="btn pri big" id="goStage">${I('play')} Modo palco</button><button class="btn big" id="goRec">${I('rec')} Gravar cantando</button></div></div>
     <div class="bar" role="toolbar" aria-label="Ajustes da cifra">
@@ -632,10 +641,11 @@ function viewSong(s) {
   $('#more').onclick = () => sheetMenu(s.title, [
     ['edit', 'Editar cifra', () => { location.hash = 'edit-' + s.id; }],
     ['listplus', 'Adicionar a um repertório', () => addToSet(s)],
-    ['music', s.genre ? 'Estilo: ' + s.genre : 'Definir estilo musical', () => pickStyle('Estilo de ' + s.title, g => { s.genre = g; D.songs.forEach(o => { if (!o.genre && g && norm(o.artist) === norm(s.artist)) o.genre = g; }); save(); toast(g ? 'Estilo ' + g : 'Estilo removido'); })],
+    ['music', s.genre ? 'Estilo: ' + s.genre : 'Definir estilo musical', () => songStylePick(s)],
     ...(Object.keys(s.overrides || {}).length ? [['undo', 'Desfazer trocas manuais de acordes', () => { s.overrides = {}; draw(); toast('Trocas manuais desfeitas'); }]] : []),
     ['trash', 'Excluir cifra', async () => { if (await deleteSong(s)) location.hash = 'lib'; }, 'danger']
   ]);
+  $('#styS').onclick = () => songStylePick(s);
   $('#favS').onclick = e => { s.fav = !s.fav; save(); const b = e.currentTarget; b.classList.toggle('on', s.fav); b.setAttribute('aria-pressed', s.fav); toast(s.fav ? 'Adicionada às favoritas' : 'Removida das favoritas'); };
   draw();
 }
