@@ -387,10 +387,27 @@ const ART_IMG = new Set(['tuner', 'stage', 'record', 'browse', 'course', 'metro'
 const art = id => ART_IMG.has(id) ? `<img src="img/${id}.webp" alt="" loading="lazy" decoding="async">` : artSvg(id);
 const lastSong = () => D.songs.slice().sort((a, b) => (b.used || b.added || 0) - (a.used || a.added || 0))[0] || null;
 function withSong(fn) { const s = lastSong(); if (!s) { toast('Adicione uma cifra primeiro'); return go('import'); } fn(s); }
+/* Escolher música (busca) antes de gravar ou tocar */
+function pickSong(title, verb, cb) {
+  if (!D.songs.length) { toast('Adicione uma cifra primeiro'); return go('import'); }
+  const list = D.songs.slice().sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || (b.used || b.added || 0) - (a.used || a.added || 0));
+  const row = s => { const im = styleImg(styleFor(s.artist, s.genre)); return `<button class="psong" data-pick="${s.id}"><span class="pth${im ? '' : ' q'}"${im ? ` style="background-image:url(${im})"` : ''}>${im ? '' : '?'}</span><span class="pt"><b>${esc(s.title)}</b><small>${esc(s.artist || '—')}${s.key ? ' · ' + esc(realKey(s)) : ''}</small></span>${s.fav ? `<span class="pfh">${I('heart')}</span>` : ''}<span class="pgo">${esc(verb)}</span></button>`; };
+  openPop(`<div class="pbox picksong" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3>
+    <label class="psearch">${I('search')}<input id="psQ" type="search" placeholder="Buscar música ou artista" autocomplete="off"></label>
+    <div class="pslist" id="psL">${list.slice(0, 60).map(row).join('')}</div></div>`, e => {
+    const b = e.target.closest('[data-pick]');
+    if (b) { const s = songById(b.dataset.pick); closePop(); if (s) setTimeout(() => cb(s), 80); return; }
+    if (e.target === $('#pop')) closePop();
+  });
+  const q = $('#psQ');
+  q.oninput = () => { const t = norm(q.value); const f = t ? list.filter(s => norm(s.title + ' ' + (s.artist || '') + ' ' + (s.genre || '')).includes(t)) : list; $('#psL').innerHTML = f.length ? f.slice(0, 60).map(row).join('') : '<p class="muted pnone">Nenhuma música encontrada.</p>'; };
+  q.onkeydown = e => { if (e.key === 'Enter') { const f = $('#psL [data-pick]'); if (f) f.click(); } };
+  if (matchMedia('(hover: hover)').matches) setTimeout(() => { try { q.focus(); } catch (e) {} }, 250);
+}
 const HOME_TOOLS = [
   { id: 'tuner', t: 'Afinador', d: 'Guiado, corda por corda', run: () => go('tools', { anchor: 't-tuner' }) },
-  { id: 'stage', t: 'Modo palco', d: 'Rolagem e pedal', run: () => withSong(s => { location.hash = 'song-' + s.id; setTimeout(() => openStage([s.id], 0), 250); }) },
-  { id: 'record', t: 'Gravar cantando', d: 'Vídeo com som de estúdio', run: () => withSong(s => { location.hash = 'song-' + s.id; setTimeout(() => openRec(s), 250); }) },
+  { id: 'stage', t: 'Modo palco', d: 'Rolagem e pedal', run: () => pickSong('Qual música vai tocar?', 'Tocar', s => { location.hash = 'song-' + s.id; setTimeout(() => openStage([s.id], 0), 250); }) },
+  { id: 'record', t: 'Gravar cantando', d: 'Vídeo com som de estúdio', run: () => pickSong('Qual música vai gravar?', 'Gravar', s => { location.hash = 'song-' + s.id; setTimeout(() => openRec(s), 250); }) },
   { id: 'browse', t: 'Buscar cifras', d: 'Navegar e importar', run: () => openCifraBrowser() },
   { id: 'course', t: 'Curso Método Palco', d: 'Aprenda do zero', run: () => { const n = courseStats().next; if (!n) return go('curso'); location.hash = n.test ? 'teste-' + n.m : 'aula-' + n.m + '-' + n.l; } },
   { id: 'metro', t: 'Metrônomo', d: 'Tempo firme', run: () => go('tools', { anchor: 't-metro' }) },
@@ -460,7 +477,7 @@ function viewHome() {
     const st = e.target.closest('[data-style]'); if (st) { const g = st.dataset.style; if (D.songs.some(x => x.genre === g)) location.hash = 'pasta-' + encodeURIComponent('genre:' + norm(g)); else { toast('Nenhuma música de ' + g + ' ainda. Busque no Cifra Club e importe.'); } return; }
     const so = e.target.closest('[data-song]'); if (so) { location.hash = 'song-' + so.dataset.song; return; }
     const mo = e.target.closest('[data-mod]'); if (mo) { const m = mods.find(x => x.id === +mo.dataset.mod), i = m.lessons.findIndex((_, k) => !pr.done[m.id + '-' + (k + 1)]); location.hash = i < 0 ? 'teste-' + m.id : 'aula-' + m.id + '-' + (i + 1); return; }
-    const h = e.target.closest('[data-hero]'); if (h && last) { if (h.dataset.hero === 'open') location.hash = 'song-' + last.id; else HOME_TOOLS[1].run(); }
+    const h = e.target.closest('[data-hero]'); if (h && last) { if (h.dataset.hero === 'open') location.hash = 'song-' + last.id; else { location.hash = 'song-' + last.id; setTimeout(() => openStage([last.id], 0), 250); } }
   };
 }
 function homeEdit() {
