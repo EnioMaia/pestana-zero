@@ -2683,6 +2683,24 @@ function openShared(d) {
 }
 window.addEventListener('pzshare', e => { let d = e.detail || e; if (typeof e.data === 'string') { try { d = JSON.parse(e.data); } catch (x) {} } else if (e.text) d = { text: e.text, title: e.title }; openShared(d); try { const k = PzKeys(); if (k) k.getShare(); } catch (x) {} });
 try { const k = PzKeys(); if (k) { k.getShare().then(openShared).catch(() => {}); k.getUrl().then(r => r && r.url && handleAuthUrl(r.url)).catch(() => {}); } } catch (e) {}
+/* APK: avisa quando há versão nova publicada */
+function apkUpdateCheck() {
+  if (!isNative()) return;
+  const cur = '__PZ_VERSION__', num = v => String(v || '').replace(/^v/, '').split('.').map(n => +n || 0);
+  const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] > y[i]; } return false; };
+  fetch('https://api.github.com/repos/EnioMaia/pestana-zero/releases/latest', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(r => {
+    if (!r || !r.tag_name || !newer(r.tag_name, cur) || S().skipVer === r.tag_name) return;
+    const v = r.tag_name.replace(/^v/, ''), url = `https://github.com/EnioMaia/pestana-zero/releases/download/${r.tag_name}/palco-cifras.apk`;
+    openPop(`<div class="pbox" role="dialog" aria-modal="true"><h3>Nova versão ${esc(v)}</h3>
+      <p class="muted">Você está na ${esc(cur)}. Baixe e instale por cima — suas músicas continuam aqui.</p>
+      <a class="btn pri big wfull" id="upGo" href="${url}">${I('save')} Baixar atualização</a>
+      <button class="btn ghost wfull" id="upLater">Depois</button></div>`, e => {
+      if (e.target === $('#pop') || e.target.closest('#upLater')) { S().skipVer = r.tag_name; save(); closePop(); }
+      if (e.target.closest('#upGo')) setTimeout(closePop, 300);
+    });
+  }).catch(() => {});
+}
+setTimeout(apkUpdateCheck, 2500);
 SYNC_READY = true;
 initAuth();
 if ('serviceWorker' in navigator) {
