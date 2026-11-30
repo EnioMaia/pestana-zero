@@ -212,7 +212,7 @@ const MENU = () => [
 function openDrawer() {
   const d = $('#drawer'), cur = (location.hash.slice(1).split('-')[0]) || 'lib';
   const user = typeof SY !== 'undefined' && SY.user;
-  $('.dpanel', d).innerHTML = `<div class="dhead"><img src="icon.svg" alt=""><div class="grow"><b>Palco Cifras</b><small>${user ? esc(user.email || 'Conta conectada') : 'Cifras só neste aparelho'}</small></div><button class="ib" data-dx aria-label="Fechar menu">${I('close')}</button></div>`
+  $('.dpanel', d).innerHTML = `<div class="dhead"><img src="icon.svg" alt=""><div class="grow"><b><img class="wm wm-d" src="img/wordmark-dark.png" alt="Palco Cifras"><img class="wm wm-l" src="img/wordmark-light.png" alt="" aria-hidden="true"></b><small>${user ? esc(user.email || 'Conta conectada') : 'Cifras só neste aparelho'}</small></div><button class="ib" data-dx aria-label="Fechar menu">${I('close')}</button></div>`
     + MENU().map(([sec, items]) => `<div class="dsec">${sec}</div>` + items.map((it, i) => `<button class="ditem${it[2] === cur && !it[3] && !(it[2] === 'lib' && libSort === 'fav') ? ' on' : ''}" data-go="${sec}|${i}">${I(it[0])}<span>${esc(it[1])}</span>${I('next', 'dchev')}</button>`).join('')).join('')
     + `<div class="dfoot">Palco Cifras · versão ${isNative() ? 'Android ' : 'web '}__PZ_VERSION__</div>`;
   d.hidden = false; $('#menuBtn').setAttribute('aria-expanded', 'true');
