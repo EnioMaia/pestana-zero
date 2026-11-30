@@ -24,3 +24,7 @@ Para capturar as teclas de volume (controle de selfie), é preciso uma versão n
 - `core.js`: núcleo musical (leitura da cifra, transposição, dicionário de violão, simplificação, melhor capo)
 - `app.js`: biblioteca, repertórios, modo palco, pedal/fone/câmera, ferramentas
 - `sw.js` e `manifest.webmanifest`: instalação e modo offline
+
+## Créditos
+
+Ícones: [Phosphor Icons](https://phosphoricons.com) (licença MIT, © Phosphor Icons).
