@@ -293,7 +293,7 @@ public class MainActivity extends BridgeActivity {
             if (e.getAction() == KeyEvent.ACTION_UP) { if (bwv.canGoBack()) bwv.goBack(); else hideBrowser(); }
             return true;
         }
-        // voltar do celular: volta a tela anterior do app; só sai (vai pro fundo) na Biblioteca
+        // voltar do celular: volta a tela anterior do app; só sai (vai pro fundo) no Início
         if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) {
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 final WebView w = bridge != null ? bridge.getWebView() : null;
@@ -303,7 +303,7 @@ public class MainActivity extends BridgeActivity {
                     if (v.contains("ok")) return;
                     if (w.canGoBack()) { w.goBack(); return; }
                     if (v.contains("exit")) { moveTaskToBack(true); return; }
-                    w.evaluateJavascript("(function(){var h=location.hash||'';if(h&&h!=='#lib'){location.replace('#lib');return 'ok'}return 'exit'})()", r2 -> {
+                    w.evaluateJavascript("(function(){var h=location.hash||'';if(h&&h!=='#home'){location.replace('#home');return 'ok'}return 'exit'})()", r2 -> {
                         if (r2 == null || !r2.contains("ok")) moveTaskToBack(true);
                     });
                 });

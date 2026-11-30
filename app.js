@@ -132,14 +132,14 @@ const ICP = {
   redo: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', save: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
   metro: '<path d="M9 3h6l4 18H5z"/><path d="m12 15 5-8"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', head: '<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/>', cam: '<path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/>', palette: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.4-1.3-1.7-1.3-3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4c0-4.3-4-7.8-9-7.8z"/>', box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>', file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>', mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>', tuner: '<path d="M12 21a9 9 0 1 1 9-9"/><path d="m12 12 5-5"/><circle cx="12" cy="12" r="1.5"/>', book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>', menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', head: '<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/>', cam: '<path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/>', palette: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.4-1.3-1.7-1.3-3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4c0-4.3-4-7.8-9-7.8z"/>', box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>', file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>', mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>', tuner: '<path d="M12 21a9 9 0 1 1 9-9"/><path d="m12 12 5-5"/><circle cx="12" cy="12" r="1.5"/>', book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   curso: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'
 };
 const I = (n, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICP[n] || '') + '</svg>';
 function paintIcons(root) { $$('i[data-ic]', root || document).forEach(el => { el.outerHTML = I(el.dataset.ic); }); }
-const NAV = [['lib', 'Biblioteca'], ['curso', 'Curso'], ['sets', 'Repertórios'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
+const NAV = [['home', 'Início'], ['lib', 'Biblioteca'], ['curso', 'Curso'], ['sets', 'Repertórios'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
 $('#navd').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-nav="${k}">${I(k)}<span>${t}</span></a>`).join('');
 paintIcons();
 
@@ -177,7 +177,7 @@ function applyPend() {
   if (p.anchor) { const el = document.getElementById(p.anchor); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('flash-target'); void el.offsetWidth; el.classList.add('flash-target'); } }
 }
 const MENU = () => [
-  ['Cifras', [['lib', 'Biblioteca', 'lib'], ['heart', 'Favoritas', 'lib', { fav: 1 }], ['globe', 'Navegar e importar cifras', 'browse'], ['plus', 'Nova cifra (colar)', 'import'], ['link', 'Importar do Cifra Club', 'import', { tab: 'cc' }], ['file', 'Importar arquivo ou backup', 'import', { tab: 'file' }]]],
+  ['Cifras', [['home', 'Início', 'home'], ['lib', 'Biblioteca', 'lib'], ['heart', 'Favoritas', 'lib', { fav: 1 }], ['globe', 'Navegar e importar cifras', 'browse'], ['plus', 'Nova cifra (colar)', 'import'], ['link', 'Importar do Cifra Club', 'import', { tab: 'cc' }], ['file', 'Importar arquivo ou backup', 'import', { tab: 'file' }]]],
   ['Aprender', [['curso', 'Curso Método Palco', 'curso'], ['book', 'Dicionário do método', 'curso', { anchor: 'g-dic' }]]],
   ['Tocar', [['sets', 'Repertórios', 'sets'], ['insights', 'Sua evolução', 'insights']]],
   ['Ferramentas', [['metro', 'Metrônomo', 'tools', { anchor: 't-metro' }], ['tuner', 'Afinador', 'tools', { anchor: 't-tuner' }], ['book', 'Dicionário de acordes', 'tools', { anchor: 't-dict' }], ['mic', 'Gravar ensaio (áudio)', 'tools', { anchor: 't-rec' }]]],
@@ -259,7 +259,7 @@ function route() {
     } catch (e) { return viewImport(); }
   }
   const [v, id] = h.split(/-(.+)/);
-  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'lib') || ((v === 'song' || v === 'pasta') && a.dataset.nav === 'lib') || ((v === 'aula' || v === 'teste') && a.dataset.nav === 'curso') || (v === 'set' && a.dataset.nav === 'sets')));
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'home') || ((v === 'song' || v === 'pasta') && a.dataset.nav === 'lib') || ((v === 'aula' || v === 'teste') && a.dataset.nav === 'curso') || (v === 'set' && a.dataset.nav === 'sets')));
   window.scrollTo(0, 0); main.onclick = null;
   if (typeof TU !== 'undefined' && TU.stream) tunerStop();
   if (typeof M !== 'undefined' && M.timer && !ST.open) metroStop();
@@ -273,6 +273,7 @@ function route() {
   if (v === 'insights') return viewInsights();
   if (v === 'pasta') return viewFolder(id || '');
   if (v === 'curso') return viewCourse();
+  if (v === 'home' || v === '') return viewHome();
   if (v === 'aula') return viewLesson(id || '1-1');
   if (v === 'teste') return viewTest(id || '1');
   return viewLib();
@@ -290,6 +291,107 @@ function fitSheet(el, base) {
 }
 
 let fitT; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { const s = $('#sheet'); if (s) fitSheet(s, S().font); if (ST.open) fitSheet($('#stSheet'), Math.round(S().font * 1.25)); }, 150); });
+
+/* ================= Início (estilo streaming) ================= */
+// Ilustrações dos cards: SVG com fundo em degradê e um desenho simples de cada ferramenta
+const ART_BG = {
+  tuner: ['#0f3d3a', '#1f8a70'], metro: ['#3a1f5c', '#7b4bc4'], stage: ['#2a0f0a', '#ff7a3d'], record: ['#3d0f1c', '#e5383b'],
+  browse: ['#0d2a4a', '#2e86de'], import: ['#1b3a24', '#4caf50'], course: ['#4a2c0a', '#f0a020'], insights: ['#0c2f3a', '#20b2c4'],
+  sets: ['#2e1a0e', '#c06a2b'], fav: ['#3b0a26', '#e0457b'], dict: ['#1a1f3a', '#5c6bc0'], lib: ['#22160f', '#a0613a'],
+  rehearse: ['#2b2b0c', '#b8a21c'], config: ['#1d1d1f', '#5a5a62']
+};
+function artSvg(id) {
+  const [a, b] = ART_BG[id] || ['#222', '#555'], W = 'rgba(255,255,255,.92)', S = 'rgba(255,255,255,.35)';
+  const g = {
+    tuner: `<path d="M70 108a50 50 0 0 1 100 0" fill="none" stroke="${S}" stroke-width="8" stroke-linecap="round"/><path d="M112 58v12M86 66l6 10M154 66l-6 10M128 58l-2 12" stroke="${W}" stroke-width="3" stroke-linecap="round"/><path d="M120 108 L140 64" stroke="${W}" stroke-width="5" stroke-linecap="round"/><circle cx="120" cy="108" r="8" fill="${W}"/><path d="M112 70h16" stroke="#7CFFB2" stroke-width="5" stroke-linecap="round"/>`,
+    metro: `<path d="M92 120 L108 40 h24 L148 120z" fill="none" stroke="${W}" stroke-width="5" stroke-linejoin="round"/><path d="M120 108 L146 52" stroke="${W}" stroke-width="4" stroke-linecap="round"/><rect x="138" y="62" width="14" height="10" rx="2" fill="${W}" transform="rotate(25 145 67)"/><path d="M86 120h68" stroke="${S}" stroke-width="6" stroke-linecap="round"/>`,
+    stage: `<path d="M60 128 L104 30 h32 L180 128z" fill="rgba(255,230,180,.22)"/><ellipse cx="120" cy="128" rx="62" ry="10" fill="rgba(255,230,180,.3)"/><rect x="113" y="66" width="14" height="26" rx="7" fill="${W}"/><path d="M106 84a14 14 0 0 0 28 0M120 98v22M108 120h24" fill="none" stroke="${W}" stroke-width="4" stroke-linecap="round"/>`,
+    record: `<rect x="72" y="52" width="76" height="54" rx="12" fill="none" stroke="${W}" stroke-width="5"/><path d="M148 70 L172 58v42l-24-12z" fill="${W}"/><circle cx="96" cy="79" r="9" fill="#ff5a5f"/>`,
+    browse: `<circle cx="110" cy="78" r="36" fill="none" stroke="${W}" stroke-width="5"/><path d="M74 78h72M110 42c-14 20-14 52 0 72M110 42c14 20 14 52 0 72" fill="none" stroke="${S}" stroke-width="4"/><circle cx="152" cy="108" r="16" fill="${W}"/><path d="M152 100v14M146 109l6 6 6-6" fill="none" stroke="${b}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    import: `<rect x="82" y="40" width="70" height="86" rx="8" fill="none" stroke="${W}" stroke-width="5"/><path d="M96 62h42M96 76h30M96 90h42M96 104h22" stroke="${S}" stroke-width="4" stroke-linecap="round"/><circle cx="152" cy="112" r="16" fill="${W}"/><path d="M152 104v16M144 112h16" stroke="${b}" stroke-width="4" stroke-linecap="round"/>`,
+    course: `<path d="M120 46 L176 70 L120 94 L64 70z" fill="${W}"/><path d="M86 82v22c0 10 68 10 68 0V82" fill="none" stroke="${W}" stroke-width="5"/><path d="M170 72v30" stroke="${S}" stroke-width="4" stroke-linecap="round"/><circle cx="170" cy="106" r="5" fill="${S}"/>`,
+    insights: `<path d="M70 120h104" stroke="${S}" stroke-width="4" stroke-linecap="round"/><rect x="80" y="92" width="14" height="24" rx="3" fill="${S}"/><rect x="102" y="76" width="14" height="40" rx="3" fill="${S}"/><rect x="124" y="84" width="14" height="32" rx="3" fill="${S}"/><rect x="146" y="58" width="14" height="58" rx="3" fill="${W}"/><path d="M78 80 L106 60 L130 70 L164 42" fill="none" stroke="${W}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+    sets: `<rect x="76" y="40" width="88" height="84" rx="10" fill="none" stroke="${W}" stroke-width="5"/><path d="M92 62h56M92 80h56M92 98h40" stroke="${W}" stroke-width="4" stroke-linecap="round"/><circle cx="84" cy="62" r="0"/>`,
+    fav: `<path d="M120 120 C70 88 72 52 96 48 c12-2 20 6 24 14 c4-8 12-16 24-14 c24 4 26 40-24 72z" fill="${W}"/>`,
+    dict: `<path d="M90 36v92M106 36v92M122 36v92M138 36v92M154 36v92" stroke="${S}" stroke-width="2.5"/><path d="M86 36h72M86 54h72M86 72h72M86 90h72M86 108h72" stroke="${W}" stroke-width="3"/><circle cx="106" cy="63" r="7" fill="${W}"/><circle cx="122" cy="81" r="7" fill="${W}"/><circle cx="138" cy="81" r="7" fill="${W}"/>`,
+    lib: `<rect x="70" y="50" width="20" height="74" rx="3" fill="${S}"/><rect x="94" y="42" width="20" height="82" rx="3" fill="${W}"/><rect x="118" y="56" width="20" height="68" rx="3" fill="${S}"/><rect x="146" y="46" width="20" height="80" rx="3" fill="${W}" transform="rotate(12 156 86)"/>`,
+    rehearse: `<rect x="104" y="40" width="32" height="56" rx="16" fill="none" stroke="${W}" stroke-width="5"/><path d="M90 80a30 30 0 0 0 60 0M120 110v14M104 124h32" fill="none" stroke="${W}" stroke-width="5" stroke-linecap="round"/><path d="M64 70v20M76 62v36M164 62v36M176 70v20" stroke="${S}" stroke-width="4" stroke-linecap="round"/>`,
+    config: `<circle cx="120" cy="82" r="16" fill="none" stroke="${W}" stroke-width="5"/><path d="M120 46v12M120 106v12M84 82h12M144 82h12M95 57l8 8M137 99l8 8M95 107l8-8M137 65l8-8" stroke="${W}" stroke-width="5" stroke-linecap="round"/>`
+  }[id] || '';
+  return `<svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ag-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="ar-${id}" cx=".75" cy=".2" r=".8"><stop offset="0" stop-color="rgba(255,255,255,.22)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect width="240" height="150" fill="url(#ag-${id})"/><rect width="240" height="150" fill="url(#ar-${id})"/><circle cx="210" cy="140" r="70" fill="rgba(0,0,0,.12)"/>${g}</svg>`;
+}
+const lastSong = () => D.songs.slice().sort((a, b) => (b.used || b.added || 0) - (a.used || a.added || 0))[0] || null;
+function withSong(fn) { const s = lastSong(); if (!s) { toast('Adicione uma cifra primeiro'); return go('import'); } fn(s); }
+const HOME_TOOLS = [
+  { id: 'tuner', t: 'Afinador', d: 'Guiado, corda por corda', run: () => go('tools', { anchor: 't-tuner' }) },
+  { id: 'stage', t: 'Modo palco', d: 'Rolagem e pedal', run: () => withSong(s => { location.hash = 'song-' + s.id; setTimeout(() => openStage([s.id], 0), 250); }) },
+  { id: 'record', t: 'Gravar cantando', d: 'Vídeo com som de estúdio', run: () => withSong(s => { location.hash = 'song-' + s.id; setTimeout(() => openRec(s), 250); }) },
+  { id: 'browse', t: 'Buscar cifras', d: 'Navegar e importar', run: () => openCifraBrowser() },
+  { id: 'course', t: 'Curso Método Palco', d: 'Aprenda do zero', run: () => { const n = courseStats().next; if (!n) return go('curso'); location.hash = n.test ? 'teste-' + n.m : 'aula-' + n.m + '-' + n.l; } },
+  { id: 'metro', t: 'Metrônomo', d: 'Tempo firme', run: () => go('tools', { anchor: 't-metro' }) },
+  { id: 'dict', t: 'Dicionário de acordes', d: 'Qualquer acorde, fácil', run: () => go('tools', { anchor: 't-dict' }) },
+  { id: 'fav', t: 'Favoritas', d: 'Suas preferidas', run: () => go('lib', { fav: 1 }) },
+  { id: 'sets', t: 'Repertórios', d: 'Listas para o show', run: () => go('sets') },
+  { id: 'insights', t: 'Evolução', d: 'Seu progresso', run: () => go('insights') },
+  { id: 'import', t: 'Nova cifra', d: 'Colar ou arquivo', run: () => go('import') },
+  { id: 'lib', t: 'Biblioteca', d: 'Todas as músicas', run: () => go('lib') },
+  { id: 'rehearse', t: 'Gravar ensaio', d: 'Ouça como ficou', run: () => go('tools', { anchor: 't-rec' }) },
+  { id: 'config', t: 'Ajustes', d: 'Tema, pedal, conta', run: () => go('config') }
+];
+const HOME_DEF = ['tuner', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav'];
+const homeIds = () => { const l = (S().homeTools || HOME_DEF).filter(id => HOME_TOOLS.some(t => t.id === id)); return l.length ? l : HOME_DEF; };
+function hueOf(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
+function songPoster(s) {
+  const h = hueOf(s.artist || s.title), ini = ((s.artist || s.title || '?').replace(/\(.*?\)/g, '').match(/[A-Za-zÀ-ÿ0-9]+/g) || ['?']).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  return `<button class="hposter" data-song="${s.id}" style="--h1:hsl(${h} 55% 22%);--h2:hsl(${(h + 40) % 360} 70% 45%)"><span class="pini">${esc(ini)}</span>${s.fav ? `<span class="pfav">${I('heart')}</span>` : ''}<span class="pcap"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${s.key ? ' · ' + esc(s.key) : ''}</small></span></button>`;
+}
+function homeRow(title, inner, extra = '') { return `<section class="hrow"><div class="hrhead"><h2>${title}</h2>${extra}</div><div class="hrail">${inner}</div></section>`; }
+function viewHome() {
+  const ids = homeIds(), last = lastSong(), cs = courseStats();
+  const recent = D.songs.slice().sort((a, b) => (b.used || b.added || 0) - (a.used || a.added || 0)).slice(0, 14);
+  const favs = D.songs.filter(s => s.fav).slice(0, 14);
+  const mods = CR().MODULES, pr = cprog();
+  const hero = last ? `<div class="hhero" style="--h1:hsl(${hueOf(last.artist || last.title)} 60% 18%);--h2:hsl(${(hueOf(last.artist || last.title) + 40) % 360} 70% 40%)">
+      <div class="hhart">${artSvg('stage').replace('xMidYMid slice', 'xMaxYMid meet')}</div>
+      <div class="hhtxt"><span class="hkick">Continue tocando</span><h1>${esc(last.title)}</h1><p>${esc(last.artist || '')}${last.key ? ' · tom ' + esc(last.key) : ''}</p>
+      <div class="row"><button class="btn pri big" data-hero="stage">${I('play')} Tocar no palco</button><button class="btn big ghostw" data-hero="open">Abrir cifra</button></div></div></div>`
+    : `<div class="hhero" style="--h1:#2a160c;--h2:#ff7a3d"><div class="hhart">${artSvg('browse').replace('xMidYMid slice', 'xMaxYMid meet')}</div><div class="hhtxt"><span class="hkick">Comece por aqui</span><h1>Traga suas cifras</h1><p>Importe do Cifra Club ou cole a letra com os acordes.</p><div class="row"><button class="btn pri big" data-t="browse">${I('globe')} Buscar cifras</button><button class="btn big ghostw" data-t="course">Fazer o curso</button></div></div></div>`;
+  main.innerHTML = `<section class="home">${hero}
+    ${homeRow('Suas ferramentas', ids.map(id => { const t = HOME_TOOLS.find(x => x.id === id); return `<button class="hcard" data-t="${id}"><span class="hart">${artSvg(id)}</span><span class="hcap"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></span></button>`; }).join('') + `<button class="hcard hadd" data-edit="1"><span class="hart">${I('edit')}</span><span class="hcap"><b>Personalizar</b><small>Escolher e ordenar</small></span></button>`, `<button class="hedit" data-edit="1">${I('edit')} Editar</button>`)}
+    ${recent.length ? homeRow('Continue tocando', recent.map(songPoster).join(''), `<a class="hedit" href="#lib">Ver tudo ›</a>`) : ''}
+    ${favs.length ? homeRow('Favoritas', favs.map(songPoster).join(''), `<button class="hedit" data-t="fav">Ver tudo ›</button>`) : ''}
+    ${homeRow('Método Palco · ' + cs.pct + '% concluído', mods.map(m => { const dn = m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, ok = dn === m.lessons.length; return `<button class="hcard hmod" data-mod="${m.id}"><span class="hart">${artSvg('course')}<b class="mbig">${m.id}</b><i class="hbar" style="width:${Math.round(dn / m.lessons.length * 100)}%"></i></span><span class="hcap"><b>${esc(m.title)}</b><small>${ok ? '✓ concluído' : dn + ' de ' + m.lessons.length + ' aulas'}</small></span></button>`; }).join(''), `<a class="hedit" href="#curso">Ver curso ›</a>`)}
+  </section>`;
+  main.onclick = e => {
+    const ed = e.target.closest('[data-edit]'); if (ed) return homeEdit();
+    const t = e.target.closest('[data-t]'); if (t) { const tool = HOME_TOOLS.find(x => x.id === t.dataset.t); if (tool) tool.run(); return; }
+    const so = e.target.closest('[data-song]'); if (so) { location.hash = 'song-' + so.dataset.song; return; }
+    const mo = e.target.closest('[data-mod]'); if (mo) { const m = mods.find(x => x.id === +mo.dataset.mod), i = m.lessons.findIndex((_, k) => !pr.done[m.id + '-' + (k + 1)]); location.hash = i < 0 ? 'teste-' + m.id : 'aula-' + m.id + '-' + (i + 1); return; }
+    const h = e.target.closest('[data-hero]'); if (h && last) { if (h.dataset.hero === 'open') location.hash = 'song-' + last.id; else HOME_TOOLS[1].run(); }
+  };
+}
+function homeEdit() {
+  let sel = homeIds().slice();
+  const draw = () => {
+    const rest = HOME_TOOLS.filter(t => !sel.includes(t.id));
+    openPop(`<div class="pbox hed" role="dialog" aria-modal="true" aria-label="Personalizar ferramentas"><h3>Suas ferramentas</h3><p class="muted sm">Toque para tirar ou pôr. Use as setas para mudar a ordem.</p>
+      <div class="hedl">${sel.map((id, i) => { const t = HOME_TOOLS.find(x => x.id === id); return `<div class="hedi on"><span class="hmini">${artSvg(id)}</span><b>${esc(t.t)}</b><button class="ib" data-up="${i}" aria-label="Subir" ${i ? '' : 'disabled'}>${I('up')}</button><button class="ib" data-dn="${i}" aria-label="Descer" ${i < sel.length - 1 ? '' : 'disabled'}>${I('down')}</button><button class="ib" data-rm="${id}" aria-label="Tirar">${I('close')}</button></div>`; }).join('')}</div>
+      ${rest.length ? `<h4>Adicionar</h4><div class="hedl">${rest.map(t => `<button class="hedi" data-add="${t.id}"><span class="hmini">${artSvg(t.id)}</span><b>${esc(t.t)}</b>${I('plus')}</button>`).join('')}</div>` : ''}
+      <div class="row between"><button class="btn ghost" data-def="1">Restaurar padrão</button><button class="btn pri" data-ok="1">Pronto</button></div></div>`, e => {
+      const q = a => e.target.closest('[' + a + ']');
+      if (e.target === $('#pop') || q('data-ok')) { S().homeTools = sel; save(); closePop(); return viewHome(); }
+      let b;
+      if ((b = q('data-up'))) { const i = +b.dataset.up; [sel[i - 1], sel[i]] = [sel[i], sel[i - 1]]; }
+      else if ((b = q('data-dn'))) { const i = +b.dataset.dn; [sel[i + 1], sel[i]] = [sel[i], sel[i + 1]]; }
+      else if ((b = q('data-rm'))) { if (sel.length > 1) sel = sel.filter(x => x !== b.dataset.rm); else toast('Deixe ao menos uma'); }
+      else if ((b = q('data-add'))) sel.push(b.dataset.add);
+      else if (q('data-def')) sel = HOME_DEF.slice();
+      else return;
+      draw();
+    });
+  };
+  draw();
+}
 
 /* ================= Biblioteca ================= */
 function removeSongs(ids) {
