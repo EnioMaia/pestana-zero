@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Palco Cifras – Importar cifra",
+  "version": "1.0.0",
+  "description": "Mostra um botão flutuante \"Importar esta cifra\" nas páginas de música e envia a cifra para o Palco Cifras.",
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.cifraclub.com.br/*",
+        "https://*.cifraclub.com/*",
+        "https://*.cifras.com.br/*",
+        "https://*.ultimate-guitar.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

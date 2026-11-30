@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html core.js course.js app.js sw.js manifest.webmanifest icon-*.png icon.svg _site/
+          (cd chrome-ext && zip -qr ../_site/palco-cifras-chrome.zip .)
           sed -i "s/__PZ_VERSION__/${{ github.run_number }}/" _site/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -571,6 +571,12 @@ function viewImport(pre, edit) {
     ${edit ? '' : `<div class="tabs" role="tablist"><button class="on" data-tab="paste">Colar</button><button data-tab="cc">Do Cifra Club</button><button data-tab="file">Arquivo</button></div>
     <div class="tabp" id="tab-cc" hidden>
       ${isNative() ? `<div class="browsecta"><div><h3>Navegar e importar</h3><p class="muted">Abra o Cifra Club ou outro site de cifras aqui dentro. Em cada música, toque em <b>Importar esta cifra</b> e continue navegando.</p></div><button class="btn pri big" id="openBrowser">${I('globe')} Abrir navegador de cifras</button></div>` : ''}
+      ${isNative() || isMobileWeb() ? '' : `<div class="extcta"><h3>${I('globe')} Extensão para Chrome (computador)</h3>
+        <p>Com ela aparece um botão flutuante <b>Importar esta cifra</b> em toda música do Cifra Club. Um clique e ela entra na biblioteca.</p>
+        <ol><li><a href="palco-cifras-chrome.zip" download>Baixe a extensão</a> e descompacte o arquivo numa pasta.</li>
+        <li>No Chrome, abra <code>chrome://extensions</code> e ligue o <b>Modo do desenvolvedor</b> (canto superior direito).</li>
+        <li>Clique em <b>Carregar sem compactação</b> e escolha a pasta descompactada.</li></ol>
+        <p class="muted">Abra o Palco Cifras neste navegador ao menos uma vez antes, para a cifra cair na sua biblioteca.</p></div>`}
       <h3>No navegador: botão "Salvar cifra"</h3>
       <p>Arraste este botão para a barra de favoritos. Depois é só navegar no Cifra Club e, em cada música, clicar em <b>Salvar cifra</b>: ela entra direto na sua biblioteca, aparece "✓ importada" na própria página e você continua navegando.</p>
       <p><a class="btn pri" id="bm" href="#" draggable="true">♪ Salvar cifra</a> <button class="btn" id="cpbm">Copiar código</button></p>
@@ -1758,8 +1764,8 @@ function webBrowse(url) {
   const ios = isIOS(), mob = isMobileWeb();
   openPop(`<div class="pbox wbr" role="dialog" aria-modal="true" aria-label="Navegar e importar">
     <h3>Navegar e importar</h3>
-    <p class="muted">Site nenhum consegue abrir outro site por dentro e ler a cifra; por isso o navegador com botão de importar fica no app Android.</p>
-    ${ios ? '' : `<a class="btn pri big wfull" href="${APK}">${I('phone')} Baixar o app Android</a><p class="muted sm">Lá você navega no Cifra Club e importa com um toque, sem atalho.</p>`}
+    <p class="muted">${mob ? 'Site nenhum consegue abrir outro site por dentro e ler a cifra; por isso o navegador com botão de importar fica no app Android.' : 'No computador, a extensão do Chrome coloca o botão de importar em cada cifra.'}</p>
+    ${!mob ? `<a class="btn pri big wfull" href="#" id="wbExt">${I('globe')} Instalar extensão do Chrome</a><p class="muted sm">Botão flutuante "Importar esta cifra" em toda música, sem atalho.</p>` : ios ? '' : `<a class="btn pri big wfull" href="${APK}">${I('phone')} Baixar o app Android</a><p class="muted sm">Lá você navega no Cifra Club e importa com um toque, sem atalho.</p>`}
     <div class="wsteps"><b>${ios ? 'No iPhone' : 'Ou aqui no navegador'}: atalho "pz"</b>
       <ol>
         <li>Toque em <b>Copiar atalho</b>.</li>
@@ -1773,8 +1779,8 @@ function webBrowse(url) {
     if (e.target === $('#pop')) return closePop();
     if (e.target.closest('#wbCp')) { navigator.clipboard.writeText(bmCode()).then(() => toast('Atalho copiado. Agora cole no endereço do favorito "pz".'), () => { closePop(); go('import', { tab: 'cc' }); }); }
     if (e.target.closest('#wbPaste')) { closePop(); go('import'); }
+    if (e.target.closest('#wbExt')) { e.preventDefault(); closePop(); go('import', { tab: 'cc' }); }
   });
-  if (!mob) { /* no computador o botão de arrastar é mais simples */ }
 }
 function importFromBrowser(d) {
   const K = PzKeys(); const say = (text, ok) => { try { K && K.browserStatus({ text, ok: !!ok }); } catch (e) {} };
