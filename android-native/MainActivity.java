@@ -186,6 +186,47 @@ public class MainActivity extends BridgeActivity {
             a.runOnUiThread(() -> { if (a.bImport != null) { if (ok) a.imported++; a.browserStatus(t); } call.resolve(); });
         }
 
+        // salva o vídeo gravado direto na galeria (Filmes/Palco Cifras), sem passar pelo Compartilhar
+        @PluginMethod
+        public void saveVideo(PluginCall call) {
+            final String uri = call.getString("uri");
+            final String name = call.getString("name", "palco-cifras.mp4");
+            final String mime = call.getString("mime", "video/mp4");
+            if (uri == null) { call.reject("sem arquivo"); return; }
+            new Thread(() -> {
+                try {
+                    java.io.File src = new java.io.File(android.net.Uri.parse(uri).getPath());
+                    android.content.Context ctx = getContext();
+                    String where;
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        android.content.ContentValues cv = new android.content.ContentValues();
+                        cv.put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, name);
+                        cv.put(android.provider.MediaStore.Video.Media.MIME_TYPE, mime);
+                        cv.put(android.provider.MediaStore.Video.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/Palco Cifras");
+                        cv.put(android.provider.MediaStore.Video.Media.IS_PENDING, 1);
+                        android.content.ContentResolver cr = ctx.getContentResolver();
+                        android.net.Uri dst = cr.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv);
+                        if (dst == null) throw new Exception("galeria indisponível");
+                        try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream out = cr.openOutputStream(dst)) {
+                            byte[] buf = new byte[1 << 16]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        }
+                        cv.clear(); cv.put(android.provider.MediaStore.Video.Media.IS_PENDING, 0); cr.update(dst, cv, null, null);
+                        where = "Galeria › Filmes › Palco Cifras";
+                    } else {
+                        java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MOVIES), "Palco Cifras");
+                        dir.mkdirs();
+                        java.io.File out = new java.io.File(dir, name);
+                        try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream o = new java.io.FileOutputStream(out)) {
+                            byte[] buf = new byte[1 << 16]; int n; while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+                        }
+                        android.media.MediaScannerConnection.scanFile(ctx, new String[]{ out.getAbsolutePath() }, new String[]{ mime }, null);
+                        where = "Filmes/Palco Cifras";
+                    }
+                    JSObject r = new JSObject(); r.put("where", where); call.resolve(r);
+                } catch (Exception e) { call.reject(e.getMessage() == null ? "falhou" : e.getMessage()); }
+            }).start();
+        }
+
         @PluginMethod
         public void getUrl(PluginCall call) {
             JSObject r = new JSObject();

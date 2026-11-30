@@ -1647,6 +1647,22 @@ function recFinish() {
   $('#recFmt').textContent = /mp4/.test(RC.mime) ? 'Vídeo em MP4, pronto para o Instagram.' : 'Este aparelho gravou em WebM. O Instagram pode recusar esse formato: se acontecer, use um app de edição para converter.';
 }
 const recName = () => ((RC.song && RC.song.title) || 'gravacao').replace(/[^\wÀ-ÿ-]+/g, '-').slice(0, 40) + (/mp4/.test(RC.mime) ? '.mp4' : '.webm');
+async function recSave() {
+  if (!RC.blob) return;
+  const K = PzKeys();
+  if (isNative() && K && K.saveVideo && window.Capacitor.Plugins.Filesystem) {
+    if (RC.saved === RC.blob) return toast('Este vídeo já está salvo na galeria');
+    try {
+      toast('Salvando na galeria…');
+      const uri = RC.cacheUri && RC.cacheFor === RC.blob ? RC.cacheUri : await nativeCacheBlob(RC.blob, recName());
+      RC.cacheUri = uri; RC.cacheFor = RC.blob;
+      const r = await K.saveVideo({ uri, name: recName().replace(/(\.\w+)$/, '-' + Date.now().toString(36) + '$1'), mime: RC.blob.type || 'video/mp4' });
+      RC.saved = RC.blob;
+      return toast('Vídeo salvo em ' + ((r && r.where) || 'Galeria'));
+    } catch (e) { toast('Não deu para salvar direto neste aparelho; escolha onde salvar'); try { await nativeShareBlob(RC.blob, recName()); } catch (x) {} return; }
+  }
+  download(recName(), RC.blob, RC.blob.type); toast('Vídeo baixado');
+}
 async function recShare() {
   if (!RC.blob) return;
   const file = new File([RC.blob], recName(), { type: RC.blob.type });
@@ -1656,16 +1672,20 @@ async function recShare() {
     download(recName(), RC.blob, RC.blob.type); toast('Vídeo salvo. Abra o Instagram e escolha da galeria.');
   } catch (e) { if (!e || e.name !== 'AbortError') toast('Não consegui compartilhar: ' + ((e && e.message) || '')); }
 }
-async function nativeShareBlob(blob, name) {
-  const FS = window.Capacitor.Plugins.Filesystem, SH = window.Capacitor.Plugins.Share;
-  toast('Preparando o vídeo…');
+async function nativeCacheBlob(blob, name) {
+  const FS = window.Capacitor.Plugins.Filesystem;
   const CH = 3 * 1024 * 1024;
   for (let i = 0; i < blob.size; i += CH) {
     const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob.slice(i, i + CH)); });
     if (i === 0) await FS.writeFile({ path: name, data: b64, directory: 'CACHE' }); else await FS.appendFile({ path: name, data: b64, directory: 'CACHE' });
   }
-  const { uri } = await FS.getUri({ path: name, directory: 'CACHE' });
-  await SH.share({ title: RC.song ? RC.song.title : 'Palco Cifras', files: [uri], dialogTitle: 'Compartilhar vídeo' });
+  return (await FS.getUri({ path: name, directory: 'CACHE' })).uri;
+}
+async function nativeShareBlob(blob, name) {
+  toast('Preparando o vídeo…');
+  const uri = RC.cacheUri && RC.cacheFor === RC.blob ? RC.cacheUri : await nativeCacheBlob(blob, name);
+  RC.cacheUri = uri; RC.cacheFor = RC.blob;
+  await window.Capacitor.Plugins.Share.share({ title: RC.song ? RC.song.title : 'Palco Cifras', files: [uri], dialogTitle: 'Compartilhar vídeo' });
 }
 function recUpd() {
   $('#recGo').textContent = RC.rec ? '■ Parar' : '● Gravar';
@@ -1696,7 +1716,7 @@ function bindRec() {
     if (k === 's-') { RC.adj = Math.max(0.3, (RC.adj || 1) / 1.1); recUpd(); } if (k === 's+') { RC.adj = Math.min(3, (RC.adj || 1) * 1.1); recUpd(); }
     if (k === 'opts') { const o = $('#recOpts'); o.hidden = !o.hidden; b.classList.toggle('on', !o.hidden); b.setAttribute('aria-expanded', String(!o.hidden)); return; }
     if (k === 'g-') recGain(-3); if (k === 'g+') recGain(3); if (k === 'gauto') recAutoToggle(); if (k === 'nr') recNRToggle();
-    if (k === 'save') { if (RC.blob) { download(recName(), RC.blob, RC.blob.type); toast(isNative() ? 'Use Compartilhar para salvar no aparelho' : 'Vídeo baixado'); } }
+    if (k === 'save') recSave();
     if (k === 'again') { const v = $('#recVideo'); try { v.pause(); } catch (e) {} $('#recDone').hidden = true; $('#recLive').hidden = false; $('#recPrompt').scrollTop = 0; RC.pos = 0; RC.idx = null; recUpd(); recStartCam(); }
   });
   // tocar numa linha leva ela para a marca
