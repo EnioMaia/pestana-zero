@@ -802,6 +802,174 @@ async function sharedAudio(list) {
   setTimeout(() => sepChoose(done[0].s, async ok => { if (ok) { const how = done[0].s.media.how; for (const t of done.slice(1)) { if (!(await sepRun(t.s, how))) break; } toast('Áudios separados!'); } if (location.hash === '#faixas') viewFaixas(); }), 600);
 }
 
+/* ================= Dicas diárias para músico (infinitas) ================= */
+const TIPS = [
+  // técnica
+  ['Técnica', 'Antes de tocar, aqueça as mãos: abra e feche os dedos 10 vezes e faça a escala cromática (casas 1-2-3-4) bem devagar em todas as cordas.', 'metro'],
+  ['Técnica', 'Pressione a corda logo atrás do traste, não no meio da casa. O som fica limpo e você faz menos força.'],
+  ['Técnica', 'Acorde trastejando? Antes de apertar mais, aproxime o dedo do traste e confira se outro dedo não está encostando na corda de baixo.'],
+  ['Técnica', 'Troca de acordes lenta? Ensaie só a passagem entre os dois acordes difíceis, 1 minuto sem parar. Depois toque a música inteira.'],
+  ['Técnica', 'Dedo-guia: se dois acordes têm um dedo na mesma corda, deslize esse dedo em vez de tirá-lo do braço. A troca fica mais rápida.'],
+  ['Técnica', 'Pestana doendo? Use a lateral do indicador (o lado do polegar), não a parte mole, e deixe o cotovelo perto do corpo.'],
+  ['Técnica', 'Mão direita solta: o movimento da batida vem do punho, não do braço inteiro. Imagine que está sacudindo água da mão.'],
+  ['Técnica', 'Mantenha a mão direita indo e voltando sempre, mesmo quando não toca a corda. Isso segura o tempo como um pêndulo.'],
+  ['Técnica', 'Toque um acorde e ouça corda por corda (arpejo). Se alguma soar abafada, ajuste o dedo antes de seguir.'],
+  ['Técnica', 'Polegar atrás do braço, mais ou menos na altura do dedo médio, dá alcance para acordes abertos e pestanas.'],
+  ['Técnica', 'Unhas da mão esquerda curtas: unha grande empurra a corda e o acorde não soa.'],
+  ['Técnica', 'Para dedilhado, decida qual dedo toca cada corda: polegar nos bordões (6ª, 5ª, 4ª), indicador na 3ª, médio na 2ª e anelar na 1ª.'],
+  ['Técnica', 'Abafar também é técnica: encoste de leve a palma da mão direita perto da ponte para dar um som mais percussivo.'],
+  ['Técnica', 'Pratique trocas de acorde sem olhar para a mão por 2 minutos. O braço aprende o caminho.'],
+  ['Técnica', 'Toque a mesma batida em três volumes: bem baixo, médio e forte. Controle de dinâmica faz a música respirar.'],
+  // ritmo
+  ['Ritmo', 'Toque com metrônomo marcando só os tempos 2 e 4. Parece difícil no começo, mas dá muito mais balanço.', 'metro'],
+  ['Ritmo', 'Diga a batida em voz alta antes de tocar: "baixo, cima, baixo-cima". Se você consegue falar, consegue tocar.'],
+  ['Ritmo', 'Errou no meio? Não pare. Continue no tempo e entre no próximo acorde. No show, ninguém percebe um acorde, mas todo mundo percebe a parada.'],
+  ['Ritmo', 'Grave 30 segundos tocando e ouça: você está acelerando no refrão? É o erro mais comum.', 'rec'],
+  ['Ritmo', 'Toque junto com a batida de bateria do Acompanhamento. Treinar com bateria deixa seu tempo firme para tocar com banda.', 'band'],
+  ['Ritmo', 'Bata o pé no tempo enquanto toca. O pé é o seu metrônomo de palco.'],
+  ['Ritmo', 'Escolha um ritmo novo esta semana (xote, reggae, valsa) e toque uma música que você já sabe nesse ritmo.', 'band'],
+  ['Ritmo', 'Pausa também é música: experimente parar a batida no último tempo antes do refrão e voltar forte.'],
+  ['Ritmo', 'Na batida do pop/rock, acentue o tempo 2 e 4 com mais força na mão direita. A música ganha pegada.'],
+  ['Ritmo', 'Subdivida: conte "1 e 2 e 3 e 4 e" em voz alta. Quem conta a subdivisão quase nunca atropela.'],
+  // voz
+  ['Voz', 'Aqueça a voz 5 minutos: vibração de lábios (brrr) subindo e descendo devagar, sem forçar.'],
+  ['Voz', 'A música está aguda demais? Baixe o tom na cifra (Tom −) e use o capotraste para manter os desenhos fáceis.'],
+  ['Voz', 'Beba água em temperatura ambiente ao longo do dia, não só na hora de cantar. Gelado demais contrai a garganta.'],
+  ['Voz', 'Respire pela barriga: ponha a mão no abdômen e sinta ele expandir quando o ar entra. O ombro não deve subir.'],
+  ['Voz', 'Marque na letra onde você vai respirar. Frase longa sem ar planejado é o que derruba a afinação no final.'],
+  ['Voz', 'Cante a melodia bem baixinho, quase falando, antes de soltar a voz. Afinação primeiro, volume depois.'],
+  ['Voz', 'Rouco no dia seguinte ao show? Você forçou. Use mais o microfone e menos a garganta: deixe o som do PA trabalhar.'],
+  ['Voz', 'Toque a primeira nota da melodia no violão antes de começar a cantar. Entrar no tom certo resolve metade da música.'],
+  ['Voz', 'Treine cantar e tocar a batida separadamente; depois junte devagar. Coordenação se constrói em camadas.'],
+  ['Voz', 'Tire a voz no Controlador de áudio e cante por cima do instrumental original. É o melhor ensaio de karaokê com banda.', 'faixas'],
+  // palco
+  ['Palco', 'Monte o repertório em blocos de 3 a 4 músicas no mesmo clima. Fica fácil emendar sem pausa.'],
+  ['Palco', 'Comece o show com uma música que você toca de olhos fechados. A confiança dos primeiros minutos contagia o resto.'],
+  ['Palco', 'Leve sempre: cordas reserva, cabo extra, pilhas, capotraste e palheta sobrando. O problema aparece sempre no dia do show.'],
+  ['Palco', 'Chegue cedo para passar o som. Fale e toque no microfone no volume real do show, não baixinho.'],
+  ['Palco', 'Olhe para o público entre as frases. Conexão vende mais que técnica em barzinho.'],
+  ['Palco', 'Tenha 5 músicas "coringa" que o público sempre pede. Quando o clima cair, puxe uma delas.'],
+  ['Palco', 'Use o Modo palco com o pedal ou fone Bluetooth para passar a cifra sem tirar a mão do violão.', 'stage'],
+  ['Palco', 'Anote os pedidos do público durante a noite. Na semana seguinte, aprenda o mais pedido.'],
+  ['Palco', 'Prepare o repertório com as faixas separadas em casa (Preparar para o show). No palco, tudo funciona sem internet.', 'sets'],
+  ['Palco', 'Entre uma música e outra, fale pouco e com sorriso. Silêncio longo esfria o ambiente.'],
+  ['Palco', 'Afine antes de subir e confira de novo depois de 3 ou 4 músicas. Corda nova e calor desafinam rápido.', 'tuner'],
+  ['Palco', 'Tenha uma versão curta de cada música. Se o dono do bar pedir para encerrar, você termina com elegância.'],
+  ['Palco', 'Ensaie o final das músicas. Terminar junto e no tempo é o que faz o público aplaudir.'],
+  // ensaio
+  ['Ensaio', '20 minutos todo dia valem mais do que 3 horas no fim de semana. Constância vence maratona.'],
+  ['Ensaio', 'Divida o estudo: 5 min de aquecimento, 10 de técnica, 15 de repertório, 5 tocando só por diversão.'],
+  ['Ensaio', 'Estude a parte difícil da música primeiro, com a mão fresca. A parte fácil você já sabe.'],
+  ['Ensaio', 'Use a repetição A–B no player para treinar só o trecho que você erra.', 'faixas'],
+  ['Ensaio', 'Diminua a velocidade da música para 0,75x, acerte tudo, depois volte ao normal. Devagar e certo vira rápido e certo.', 'faixas'],
+  ['Ensaio', 'Grave um ensaio por semana e guarde. Daqui a um mês, ouça a primeira gravação: você vai ver sua evolução.', 'rec'],
+  ['Ensaio', 'Toque a música inteira do começo ao fim pelo menos uma vez sem parar, mesmo errando. É assim que será no palco.'],
+  ['Ensaio', 'Cansou de uma música? Mude o ritmo dela. Uma balada em reggae ou um rock em xote renova o repertório.', 'band'],
+  ['Ensaio', 'Escreva no fim do estudo o que vai treinar amanhã. Começar sabendo o que fazer economiza tempo.'],
+  ['Ensaio', 'Tocou bem uma vez? Toque mais 3 vezes seguidas sem errar. Só aí está aprendido.'],
+  // teoria
+  ['Teoria', 'Em qualquer tom maior, os acordes I, IV, V e vi tocam centenas de músicas. Em Sol: G, C, D, Em.'],
+  ['Teoria', 'O acorde menor relativo fica 3 casas abaixo do maior: Dó maior e Lá menor usam as mesmas notas.'],
+  ['Teoria', 'O acorde de sétima (G7, D7, A7) "pede" para resolver no acorde uma quarta acima: G7 → C, D7 → G, A7 → D.'],
+  ['Teoria', 'Capotraste na casa 2 sobe tudo 1 tom: o desenho de G soa como A. Use isso para cantar no seu tom sem pestana.'],
+  ['Teoria', 'Sus4 e sus2 são enfeites fáceis: toque D, Dsus4, D. Já soa como música de rádio.'],
+  ['Teoria', 'A nota do baixo depois da barra (C/G, D/F#) é a nota mais grave. Ela faz o baixo "caminhar" entre os acordes.'],
+  ['Teoria', 'Escala pentatônica menor de Lá: 5ª casa. É a base de quase todo solo de rock, blues e sertanejo.'],
+  ['Teoria', 'Entenda o campo harmônico do tom em que você mais toca. Você vai prever os acordes antes de ver a cifra.', 'dict'],
+  ['Teoria', 'Acordes com 7M (C7M, F7M) dão o clima de MPB e bossa nova. Troque um acorde maior por 7M e ouça a diferença.', 'dict'],
+  ['Teoria', 'Dominante secundária: antes de um acorde menor, toque o maior com sétima 1 tom acima. Ex.: E7 antes de Am.'],
+  ['Teoria', 'Ouça uma música e tente achar o primeiro acorde só de ouvido. Comece pelo baixo: ele quase sempre canta a nota do acorde.'],
+  // ouvido
+  ['Ouvido', 'Toque uma nota no violão e tente cantá-la antes de ela acabar. Depois confira no afinador.', 'tuner'],
+  ['Ouvido', 'Ouça uma música e só bata palma no tempo 1 de cada compasso. Treina a percepção da forma da música.'],
+  ['Ouvido', 'Isole o baixo no Controlador de áudio e ouça a linha que ele faz. Você vai entender os acordes melhor.', 'faixas'],
+  ['Ouvido', 'Diferencie maior e menor de ouvido: toque C e Cm alternando e descreva em uma palavra o clima de cada um.'],
+  ['Ouvido', 'Escolha uma música simples do rádio e descubra o tom pelo último acorde. Quase sempre ela termina na tônica.'],
+  // equipamento
+  ['Equipamento', 'Troque as cordas a cada 2 ou 3 meses se toca todo dia. Corda velha desafina e perde brilho.'],
+  ['Equipamento', 'Limpe as cordas com um pano seco depois de tocar. O suor da mão é o que mais estraga a corda.'],
+  ['Equipamento', 'Guarde o violão no case, longe de janela, ar-condicionado direto e sol. Madeira sofre com variação de umidade.'],
+  ['Equipamento', 'Violão difícil de tocar? Pode ser a altura das cordas (ação). Um luthier regula em uma tarde e muda tudo.'],
+  ['Equipamento', 'Cabo chiando? Teste com outro cabo antes de culpar o violão. É a causa mais comum de ruído no palco.'],
+  ['Equipamento', 'Leve um afinador de reserva ou use o do app. Afinação ruim estraga até o melhor músico.', 'tuner'],
+  ['Equipamento', 'Bateria do violão elétrico: troque antes de cada show importante, não espere acabar.'],
+  ['Equipamento', 'Palheta mais fina deixa a batida leve; mais grossa dá peso e precisão no solo. Tenha as duas.'],
+  // saúde
+  ['Saúde', 'Doeu? Pare. Dor no punho ou nos dedos é sinal para descansar, não para insistir.'],
+  ['Saúde', 'Alongue punhos e dedos antes e depois de tocar. Músico também tem lesão por esforço repetitivo.'],
+  ['Saúde', 'Sente com a coluna reta e o violão encostado no corpo. Postura ruim cansa e trava a mão.'],
+  ['Saúde', 'A cada 30 minutos de estudo, faça uma pausa de 2 minutos. O cérebro fixa melhor o que treinou.'],
+  ['Saúde', 'Use protetor auricular em ensaio de banda alta. Audição perdida não volta.'],
+  ['Saúde', 'Durma bem na véspera do show. Voz e coordenação dependem de descanso.'],
+  // carreira
+  ['Carreira', 'Grave vídeos curtos tocando uma música do seu repertório e poste. Dono de bar contrata quem ele já viu tocar.', 'record'],
+  ['Carreira', 'Tenha um repertório escrito e organizado para enviar quando pedirem. Profissionalismo começa no papel.', 'sets'],
+  ['Carreira', 'Combine valor, horário, duração e intervalo antes do show. Por escrito, mesmo que seja no WhatsApp.'],
+  ['Carreira', 'Agradeça o dono do bar e a equipe no fim da noite. É assim que se garante a próxima data.'],
+  ['Carreira', 'Monte repertórios por ocasião: barzinho, aniversário, casamento, churrasco. Cada público pede um clima.', 'sets'],
+  ['Carreira', 'Aprenda uma música nova por semana. Em um ano são mais de 50 músicas no repertório.'],
+  ['Carreira', 'Faça parceria com outros músicos: indicar e ser indicado é como a agenda enche.'],
+  ['Carreira', 'Tenha uma foto boa e uma bio de 3 linhas pronta. Quando alguém pedir, você manda na hora.'],
+  // motivação
+  ['Mentalidade', 'Compare você com você de um mês atrás, não com o vídeo de um profissional. Cada um está numa fase.', 'insights'],
+  ['Mentalidade', 'Errou no show? Todo músico erra. O público lembra da energia, não do acorde.'],
+  ['Mentalidade', 'Dias sem vontade de estudar: toque só uma música que você ama. Manter o hábito é o que importa.'],
+  ['Mentalidade', 'Nervosismo antes de tocar é energia. Respire fundo 3 vezes, solte os ombros e comece pela música mais fácil.'],
+  ['Mentalidade', 'Celebre pequenas vitórias: a primeira pestana limpa, a primeira música inteira, o primeiro show.'],
+  ['Mentalidade', 'Siga o Curso Método Palco uma lição por dia. Pouco e sempre leva longe.', 'curso']
+];
+const TIP_KEYS = ['C', 'G', 'D', 'A', 'E', 'F', 'Bb'];
+const TIP_PROGS = [['I–V–vi–IV', [0, 4, 5, 3]], ['vi–IV–I–V', [5, 3, 0, 4]], ['I–vi–IV–V', [0, 5, 3, 4]], ['I–IV–V–IV', [0, 3, 4, 3]], ['ii–V–I', [1, 4, 0]], ['I–iii–IV–V', [0, 2, 3, 4]]];
+function tipRng(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function tipChords(key) { const st = [0, 2, 4, 5, 7, 9, 11], q = ['', 'm', 'm', '', '', 'm', 'dim']; return st.map((n, i) => P.transposeTok(key, n) + q[i]); }
+// Gera uma dica nova a partir de modelos (variações infinitas)
+function tipGen(seed) {
+  const r = tipRng(seed), pick = a => a[Math.floor(r() * a.length)];
+  const k = pick(TIP_KEYS), ch = tipChords(k), styles = ACC.STYLES, sty = pick(styles), bpm = Math.round((sty.bpm * (0.8 + r() * 0.2)) / 2) * 2;
+  const gens = [
+    () => { const [n, d] = pick(TIP_PROGS); return ['Desafio', `Progressão ${n} em ${k}: ${d.map(i => ch[i]).join(' → ')}. Toque 2 compassos em cada acorde, 3 minutos sem parar.`, 'dict']; },
+    () => ['Ritmo', `Ritmo do dia: ${sty.name} a ${bpm} BPM. Toque junto com a batida por 5 minutos e depois suba para ${bpm + 6} BPM.`, 'band:' + sty.id],
+    () => { const c = 1 + Math.floor(r() * 5); return ['Teoria', `Capotraste na casa ${c}: o desenho de ${k} soa como ${P.transposeTok(k, c)}. Use quando a música estiver grave demais para você.`]; },
+    () => ['Ouvido', `Toque o acorde ${ch[0]} e cante a nota mais aguda dele. Depois faça o mesmo com ${ch[5]}. Confira no afinador se cantou certo.`, 'tuner'],
+    () => { const a = pick(ch.slice(0, 6)), b = pick(ch.slice(0, 6).filter(x => x !== a)); return ['Técnica', `Treino de troca: ${a} ↔ ${b}, 60 segundos. Conte quantas trocas limpas você faz e tente bater o número amanhã.`, 'metro']; },
+    () => ['Teoria', `Campo harmônico de ${k}: ${ch.slice(0, 6).join(', ')}. Tente montar uma música só com esses acordes.`, 'dict'],
+    () => { const m = 60 + Math.floor(r() * 7) * 5; return ['Ritmo', `Metrônomo em ${m} BPM: toque só semínimas (uma batida por tempo) por 2 minutos, depois colcheias no mesmo andamento.`, 'metro']; }
+  ];
+  const songs = D.songs.filter(s => String(s.text || '').trim());
+  if (songs.length) gens.push(() => { const s = pick(songs); return ['Repertório', `Revise “${s.title}” hoje${s.artist ? ' (' + s.artist + ')' : ''}: toque do começo ao fim sem parar, depois só a parte mais difícil 3 vezes.`, 'song:' + s.id]; });
+  return pick(gens)();
+}
+const tipDay = () => { const d = new Date(); return d.getFullYear() * 1000 + Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); };
+// n = 0 é a dica do dia; cada "outra dica" avança para sempre
+function tipAt(n) {
+  const day = tipDay(), r = tipRng(day * 7919 + n * 104729)();
+  if (r < 0.62) { const L = TIPS.length, g = (a, b) => b ? g(b, a % b) : a; let st = 37 + (day % 23); while (g(st, L) !== 1) st++; return TIPS[(Math.floor(tipRng(day)() * L) + n * st) % L]; }
+  return tipGen(day * 131 + n * 7);
+}
+const TIP_ICON = { 'Técnica': 'guitar', 'Ritmo': 'metro', 'Voz': 'mic', 'Palco': 'play', 'Ensaio': 'rec', 'Teoria': 'book', 'Ouvido': 'head', 'Equipamento': 'tools', 'Saúde': 'heart', 'Carreira': 'insights', 'Mentalidade': 'spark', 'Desafio': 'bolt', 'Repertório': 'music' };
+const TIP_ACT = { metro: 'Abrir metrônomo', tuner: 'Abrir afinador', band: 'Tocar a batida', faixas: 'Abrir controlador', stage: 'Modo palco', sets: 'Repertórios', rec: 'Gravar ensaio', record: 'Gravar vídeo', dict: 'Dicionário de acordes', curso: 'Abrir curso', insights: 'Ver evolução', song: 'Abrir música' };
+function tipCard() {
+  const n = S().tipN && S().tipDay === tipDay() ? S().tipN : 0, [c, t, a] = tipAt(n), ak = a ? a.split(':')[0] : '';
+  const ic = ICP[TIP_ICON[c]] ? TIP_ICON[c] : 'spark';
+  return `<section class="tipcard" id="tipCard"><div class="tip-h"><span class="tip-ic">${I(ic)}</span><div class="grow"><small>${n ? 'Mais uma dica' : 'Dica do dia'}</small><b>${esc(c)}</b></div><span class="tip-n">#${n + 1}</span><button class="ib" data-tip="share" aria-label="Compartilhar dica">${I('share')}</button></div>
+    <p class="tip-t">${esc(t)}</p>
+    <div class="tip-a">${a ? `<button class="btn sm pri" data-tip="go" data-ta="${esc(a)}">${I('play')} ${TIP_ACT[ak] || 'Abrir'}</button>` : ''}<button class="btn sm" data-tip="next">${I('next')} Outra dica</button></div></section>`;
+}
+function tipAct(b) {
+  const k = b.dataset.tip;
+  if (k === 'next' || k === 'prev') { if (S().tipDay !== tipDay()) { S().tipDay = tipDay(); S().tipN = 0; } S().tipN = Math.max(0, (S().tipN || 0) + (k === 'next' ? 1 : -1)); save(true); const el = $('#tipCard'); if (el) { el.outerHTML = tipCard(); const nw = $('#tipCard'); nw.classList.add('tipin'); } return; }
+  if (k === 'share') { const el = $('#tipCard .tip-t'), txt = (el ? el.textContent : '') + '\n\n— Palco Cifras'; if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else navigator.clipboard.writeText(txt).then(() => toast('Dica copiada')); return; }
+  const [a, v] = (b.dataset.ta || '').split(':');
+  if (a === 'metro') return go('tools', { anchor: 't-metro' });
+  if (a === 'tuner') return go('tools', { anchor: 't-tuner' });
+  if (a === 'dict') return go('tools', { anchor: 't-dict' });
+  if (a === 'rec') return go('tools', { anchor: 't-rec' });
+  if (a === 'band') { if (v) { const f = FREE_BAND(); f.acc = Object.assign(accSet(f), { style: v, bpm: accStyle(v).bpm }); save(true); } return go('banda'); }
+  if (a === 'song') return (location.hash = 'song-' + v);
+  if (a === 'stage' || a === 'record') return (HOME_TOOLS.find(x => x.id === a) || {}).run();
+  return go(a === 'faixas' ? 'faixas' : a);
+}
+
 /* ================= Início (estilo streaming) ================= */
 // Ilustrações dos cards: SVG com fundo em degradê e um desenho simples de cada ferramenta
 const ART_BG = {
@@ -915,6 +1083,7 @@ function viewHome() {
       <div class="row"><button class="btn pri big" data-hero="stage">${I('play')} Tocar no palco</button><button class="btn big ghostw" data-hero="open">Abrir cifra</button></div></div></div>`
     : `<div class="hhero" style="--h1:#2a160c;--h2:#ff7a3d"><div class="hhart photo"><img src="img/hero-empty.webp" alt=""></div><div class="hhtxt"><span class="hkick">Comece por aqui</span><h1>Traga suas cifras</h1><p>Importe do Cifra Club ou cole a letra com os acordes.</p><div class="row"><button class="btn pri big" data-t="browse">${I('globe')} Buscar cifras</button><button class="btn big ghostw" data-t="course">Fazer o curso</button></div></div></div>`;
   main.innerHTML = `<section class="home">${hero}
+    ${tipCard()}
     ${homeRow('Suas ferramentas', ids.map(id => { const t = HOME_TOOLS.find(x => x.id === id); return `<button class="hcard" data-t="${id}"><span class="hart">${art(id)}</span><span class="hcap"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></span></button>`; }).join('') + `<button class="hcard hadd" data-edit="1"><span class="hart">${I('edit')}</span><span class="hcap"><b>Personalizar</b><small>Escolher e ordenar</small></span></button>`, `<button class="hedit" data-edit="1">${I('edit')} Editar</button>`)}
     ${recent.length ? homeRow('Continue tocando', recent.map(songPoster).join(''), `<a class="hedit" href="#lib">Ver tudo ›</a>`) : ''}
     ${favs.length ? homeRow('Favoritas', favs.map(songPoster).join(''), `<a class="hedit" href="#favoritas">Ver tudo ›</a>`) : ''}
@@ -922,6 +1091,7 @@ function viewHome() {
     ${homeRow('Método Palco · ' + cs.pct + '% concluído', mods.map(m => { const dn = m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, ok = dn === m.lessons.length; return `<button class="hcard hmod" data-mod="${m.id}"><span class="hart">${art('module')}<b class="mbig">${m.id}</b><i class="hbar" style="width:${Math.round(dn / m.lessons.length * 100)}%"></i></span><span class="hcap"><b>${esc(m.title)}</b><small>${ok ? '✓ concluído' : dn + ' de ' + m.lessons.length + ' aulas'}</small></span></button>`; }).join(''), `<a class="hedit" href="#curso">Ver curso ›</a>`)}
   </section>`;
   main.onclick = e => {
+    const tp = e.target.closest('[data-tip]'); if (tp) return tipAct(tp);
     const ed = e.target.closest('[data-edit]'); if (ed) return homeEdit();
     if (e.target.closest('[data-allstyles]')) { libGroup = 'genre'; libQ = ''; libStyle = ''; if (libSort === 'fav') libSort = 'recent'; return go('lib'); }
     const t = e.target.closest('[data-t]'); if (t) { const tool = HOME_TOOLS.find(x => x.id === t.dataset.t); if (tool) tool.run(); return; }
