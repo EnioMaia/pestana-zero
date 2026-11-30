@@ -1694,6 +1694,7 @@ function bindRec() {
     if (k === 'share') { try { $('#recVideo').pause(); } catch (e) {} recShare(); }
     if (k === 'up') recStep(-1); if (k === 'down') recStep(1);
     if (k === 's-') { RC.adj = Math.max(0.3, (RC.adj || 1) / 1.1); recUpd(); } if (k === 's+') { RC.adj = Math.min(3, (RC.adj || 1) * 1.1); recUpd(); }
+    if (k === 'opts') { const o = $('#recOpts'); o.hidden = !o.hidden; b.classList.toggle('on', !o.hidden); b.setAttribute('aria-expanded', String(!o.hidden)); return; }
     if (k === 'g-') recGain(-3); if (k === 'g+') recGain(3); if (k === 'gauto') recAutoToggle(); if (k === 'nr') recNRToggle();
     if (k === 'save') { if (RC.blob) { download(recName(), RC.blob, RC.blob.type); toast(isNative() ? 'Use Compartilhar para salvar no aparelho' : 'Vídeo baixado'); } }
     if (k === 'again') { const v = $('#recVideo'); try { v.pause(); } catch (e) {} $('#recDone').hidden = true; $('#recLive').hidden = false; $('#recPrompt').scrollTop = 0; RC.pos = 0; RC.idx = null; recUpd(); recStartCam(); }
