@@ -2841,6 +2841,16 @@ function apkUpdateCheck() {
   }).catch(() => {});
 }
 setTimeout(apkUpdateCheck, 2500);
+/* Abertura: some quando a tela e as imagens principais carregarem (mínimo 1,4 s, máximo 6 s) */
+(function splashOut() {
+  const sp = document.getElementById('splash'); if (!sp) return;
+  const imgs = $$('img', main).slice(0, 6), t0 = window.PZ_T0 || Date.now();
+  const ready = Promise.all(imgs.map(im => im.complete ? 0 : new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); })));
+  const fonts = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : 0;
+  Promise.race([Promise.all([ready, fonts]), new Promise(r => setTimeout(r, 4500))]).then(() => {
+    setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 600); }, Math.max(0, 1400 - (Date.now() - t0)));
+  });
+})();
 SYNC_READY = true;
 initAuth();
 if ('serviceWorker' in navigator) {
