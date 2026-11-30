@@ -991,7 +991,7 @@ function folders(kind) {
 function songCard(s) {
   const sim = styleImg(styleFor(s.artist, s.genre));
   return `<div class="card cardx"><a class="kb${sim ? ' kimg' : ''}" href="#song-${s.id}" tabindex="-1" aria-hidden="true"${sim ? ` style="--st:url(${sim})"` : ''}>${esc((s.capo ? P.transposeTok(realKey(s), -s.capo) : realKey(s)) || '♪')}</a><a class="cl-link" href="#song-${s.id}"><span class="ct">${esc(s.title)}</span><span class="ca">${esc(s.artist || '—')}</span>
-      <span class="chips">${s.key ? `<span class="chip">Tom ${esc(realKey(s))}</span>` : ''}${s.capo ? `<span class="chip">Capo ${s.capo}</span>` : ''}${s.genre ? `<span class="chip">${esc(s.genre)}</span>` : ''}${s.level ? `<span class="chip ok">Facilitada</span>` : ''}</span></a>
+      <span class="chips">${s.key ? `<span class="chip">Tom ${esc(realKey(s))}</span>` : ''}${s.capo ? `<span class="chip">Capo ${s.capo}</span>` : ''}${s.genre ? `<span class="chip">${esc(s.genre)}</span>` : ''}${s.media ? `<span class="chip ok">${s.media.stems ? '♪ Faixas separadas' : '♪ Áudio'}</span>` : ''}${s.yt ? '<span class="chip">▶ YouTube</span>' : ''}${String(s.text || '').trim() ? '' : '<span class="chip">Sem cifra</span>'}${s.level ? `<span class="chip ok">Facilitada</span>` : ''}</span></a>
       <span class="cacts"><button class="ib fav${s.fav ? ' on' : ''}" data-fav="${s.id}" aria-label="${s.fav ? 'Tirar dos favoritos' : 'Favoritar'}" aria-pressed="${!!s.fav}">${I('heart')}</button><button class="ib del" data-del="${s.id}" aria-label="Excluir">${I('trash')}</button></span></div>`;
 }
 function sortSongs(l) {
@@ -1016,7 +1016,7 @@ function viewLib() {
     <div class="head"><div><p class="eyebrow">${D.songs.length} cifra${D.songs.length === 1 ? '' : 's'}${favN ? ' · ' + favN + ' favorita' + (favN === 1 ? '' : 's') : ''}</p><h1>Biblioteca</h1></div><div class="row">${isNative() ? `<button class="btn acc newb" id="libBrowse">${I('globe')} Navegar e importar</button>` : ''}<a class="btn pri newb" href="#import">${I('plus')} Nova cifra</a></div></div>
     ${isNative() ? `<button class="btn acc browseb" id="libBrowse2">${I('globe')} Navegar nos sites de cifra e importar</button>` : ''}
     <div class="libtools"><span class="search">${I('search')}<input id="q" class="in" type="search" placeholder="Buscar música ou artista" value="${esc(libQ)}" aria-label="Buscar"></span>
-      <div class="seg" id="lgrp" role="tablist" aria-label="Organizar"><button data-g="artist">${I('folder')} Artistas</button><button data-g="genre">${I('music')} Estilos</button><button data-g="key">${I('key')} Tons</button><button data-g="list">${I('sets')} Lista</button></div>
+      <div class="seg" id="lgrp" role="tablist" aria-label="Organizar"><button data-g="artist">${I('folder')} Artistas</button><button data-g="genre">${I('music')} Estilos</button><button data-g="key">${I('key')} Tons</button><button data-g="list">${I('sets')} Lista</button><button data-g="audio">${I('sliders')} Áudios</button></div>
       <select id="sort" class="in" aria-label="Ordenar"><option value="fav">♥ Favoritas</option><option value="recent">Recentes</option><option value="title">Título</option><option value="artist">Artista</option></select></div>
     <div id="stylebar" class="stylebar"></div>
     <div id="list" class="cards"></div></section>`;
@@ -1028,6 +1028,13 @@ function viewLib() {
     const present = [...new Set(D.songs.map(s => s.genre).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt'));
     if (libStyle && !present.includes(libStyle)) libStyle = '';
     $('#stylebar').innerHTML = m === 'list' && present.length ? [`<button class="chipb${libStyle ? '' : ' on'}" data-sty="">Todos os estilos</button>`].concat(present.map(g => `<button class="chipb${g === libStyle ? ' on' : ''}" data-sty="${esc(g)}">${esc(g)}</button>`)).join('') : '';
+    if (m === 'audio') {
+      $('#sort').hidden = true; $('#stylebar').innerHTML = '';
+      const al = sortSongs(D.songs.filter(s => (s.media || s.yt) && norm(s.title + ' ' + s.artist + ' ' + (s.genre || '')).includes(q)));
+      $('#list').innerHTML = `<div class="libaud"><span>${al.length} música${al.length === 1 ? '' : 's'} com áudio ou vídeo</span><a class="btn sm" href="#faixas">${I('sliders')} Abrir controlador</a></div>` + (al.length ? al.map(songCard).join('')
+        : `<div class="empty">${I('sliders')}<p>Nenhuma música com áudio ainda. No Controlador de áudio você adiciona o arquivo e a IA separa voz e instrumentos.</p><a class="btn pri" href="#faixas">Abrir controlador</a></div>`);
+      return;
+    }
     if (m !== 'list' && !q) {
       const fs = folders(m);
       $('#list').innerHTML = fs.length ? fs.map(f => folderTile(m, f)).join('') : `<div class="empty">${I('folder')}<p>Sua biblioteca está vazia.</p><a class="btn pri" href="#import">Importar uma cifra</a></div>`;
