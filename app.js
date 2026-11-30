@@ -307,7 +307,7 @@ function strum(fr) { try { const ctx = ac(); let t = ctx.currentTime + 0.03; fr.
 
 /* ================= Roteamento ================= */
 window.addEventListener('hashchange', route);
-const BANNERS = { favoritas: 'img/fav.webp', lib: 'lib', curso: 'curso', sets: 'sets', insights: 'insights', tools: 'tools', config: 'config' };
+const BANNERS = { banda: 'banda', faixas: 'faixas', favoritas: 'img/fav.webp', lib: 'lib', curso: 'curso', sets: 'sets', insights: 'insights', tools: 'tools', config: 'config' };
 function route() { const r = routeView(); try { bannerize(); } catch (e) {} return r; }
 function bannerize() {
   const v = (decodeURIComponent(location.hash.slice(1)).split(/-(.+)/)[0]) || 'home', b = BANNERS[v]; if (!b) return;
@@ -832,7 +832,7 @@ function artSvg(id) {
   }[id] || '';
   return `<svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ag-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="ar-${id}" cx=".75" cy=".2" r=".8"><stop offset="0" stop-color="rgba(255,255,255,.22)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect width="240" height="150" fill="url(#ag-${id})"/><rect width="240" height="150" fill="url(#ar-${id})"/><circle cx="210" cy="140" r="70" fill="rgba(0,0,0,.12)"/>${g}</svg>`;
 }
-const ART_IMG = new Set(['tuner', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav', 'sets', 'insights', 'import', 'lib', 'rehearse', 'config', 'module']);
+const ART_IMG = new Set(['tuner', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav', 'sets', 'insights', 'import', 'lib', 'rehearse', 'config', 'module', 'band', 'faixas']);
 const art = id => ART_IMG.has(id) ? `<img src="img/${id}.webp" alt="" loading="lazy" decoding="async">` : artSvg(id);
 const lastSong = () => D.songs.slice().sort((a, b) => (b.used || b.added || 0) - (a.used || a.added || 0))[0] || null;
 function withSong(fn) { const s = lastSong(); if (!s) { toast('Adicione uma cifra primeiro'); return go('import'); } fn(s); }
