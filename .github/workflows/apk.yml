@@ -20,7 +20,7 @@ jobs:
       - name: Criar projeto Capacitor
         run: |
           mkdir -p build/www && cd build
-          cp ../index.html ../core.js ../course.js ../accomp.js ../app.js ../sw.js ../manifest.webmanifest ../icon-*.png ../icon.svg www/ && cp -r ../img ../snd www/
+          cp ../index.html ../core.js ../course.js ../accomp.js ../media.js ../sep-worker.js ../app.js ../sw.js ../manifest.webmanifest ../icon-*.png ../icon.svg www/ && cp -r ../img ../snd ../vendor www/
           sed -i "s/__PZ_VERSION__/1.0.${{ github.run_number }}/" www/app.js
           npm init -y >/dev/null
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6

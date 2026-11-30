@@ -29,3 +29,4 @@ Para capturar as teclas de volume (controle de selfie), é preciso uma versão n
 
 Ícones: [Phosphor Icons](https://phosphoricons.com) (licença MIT, © Phosphor Icons).
 Sons do acompanhamento: bateria e percussão do [VCSL – Versilian Community Sample Library](https://github.com/sgossner/VCSL) (CC0); baixo, piano, piano elétrico, cordas, sanfona e órgão do FluidR3 GM de Frank Wen, via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
+Separação de faixas: modelo HTDemucs (Meta, MIT) em ONNX publicado por timcsy/demucs-web (MIT), rodando com ONNX Runtime Web (Microsoft, MIT); gravação das faixas com webm-muxer (Vanilagy, MIT).

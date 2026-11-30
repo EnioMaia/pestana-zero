@@ -264,11 +264,11 @@ $('#menuBtn').onclick = openDrawer;
 /* ================= Utilidades de UI ================= */
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
-function modal({ title, body = '', input = null, ok = 'OK', cancel = 'Cancelar', danger = false }) {
+function modal({ title, body = '', input = null, ok = 'OK', cancel = 'Cancelar', danger = false, area = false }) {
   return new Promise(res => {
     const m = $('#modal');
     m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt">${esc(title)}</h3>${body ? `<p>${body}</p>` : ''}
-      ${input != null ? `<input id="mIn" class="in" value="${esc(input)}" autocomplete="off">` : ''}
+      ${input != null ? (area ? `<textarea id="mIn" class="in" rows="5" autocomplete="off">${esc(input)}</textarea>` : `<input id="mIn" class="in" value="${esc(input)}" autocomplete="off">`) : ''}
       <div class="row end"><button class="btn" data-r="0">${esc(cancel)}</button><button class="btn ${danger ? 'danger' : 'pri'}" data-r="1">${esc(ok)}</button></div></div>`;
     m.hidden = false;
     const inp = $('#mIn', m); if (inp) { inp.focus(); inp.select(); }
@@ -278,7 +278,7 @@ function modal({ title, body = '', input = null, ok = 'OK', cancel = 'Cancelar',
     let closedVal = null;
     ovOpen('modal', () => fin(closedVal));
     m.onclick = e => { const b = e.target.closest('[data-r]'); if (b) done(b.dataset.r === '1' ? (inp ? inp.value.trim() : true) : null); else if (e.target === m) done(null); };
-    m.onkeydown = e => { if (e.key === 'Enter' && inp) done(inp.value.trim()); if (e.key === 'Escape') done(null); };
+    m.onkeydown = e => { if (e.key === 'Enter' && inp && !area) done(inp.value.trim()); if (e.key === 'Escape') done(null); };
   });
 }
 function applyTheme() { const t = S().theme; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
@@ -331,6 +331,7 @@ function routeView() {
   window.scrollTo(0, 0); main.onclick = null;
   if (typeof TU !== 'undefined' && TU.stream) tunerStop();
   if (typeof BAND !== 'undefined' && BAND.open && !(v === 'song' && BAND.s && BAND.s.id === id)) accClose();
+  if (typeof FX !== 'undefined' && FX.open && !(v === 'song' && FX.s && FX.s.id === id)) fxClose();
   if (typeof M !== 'undefined' && M.timer && !ST.open) metroStop();
   if (v === 'song' && songById(id)) return viewSong(songById(id));
   if (v === 'edit' && songById(id)) return viewImport(null, songById(id));
@@ -497,6 +498,219 @@ function accPickStyle() {
   });
 }
 
+/* ================= Faixas (áudio próprio + IA) e YouTube ================= */
+const FX = { s: null, open: false, follow: true, vols: null, solo: null };
+const fmtT = t => { t = Math.max(0, t || 0); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); };
+const hasStems = s => !!(s && s.media && s.media.stems);
+async function mediaLocal(s) { if (!s || !s.media) return { orig: false, stems: false }; const orig = await PZM.has(s.id + ':orig'); const stems = s.media.stems ? await PZM.has(s.id + ':vocals') : false; return { orig, stems }; }
+/* Cartão na página da música */
+async function mediaCard(s) {
+  const box = $('#mediaBox'); if (!box) return;
+  const loc = await mediaLocal(s); if (cur !== s) return;
+  const yt = s.yt ? `<div class="mrow"><span class="mic yt">${I('play')}</span><div class="grow"><b>Vídeo do YouTube</b><small>${esc(s.yt.title || 'Toca pelo player oficial · precisa de internet')}</small></div><button class="btn sm" data-m="yt">${I('play')} Assistir</button><button class="ib" data-m="ytdel" aria-label="Tirar vídeo">${I('close')}</button></div>` : '';
+  let au;
+  if (!s.media) au = `<div class="mrow"><span class="mic">${I('music')}</span><div class="grow"><b>Áudio da música</b><small>MP3, M4A, WAV ou vídeo seu: a IA separa voz, bateria, baixo e instrumentos</small></div><button class="btn sm pri" data-m="add">${I('plus')} Adicionar</button></div>`;
+  else if (!loc.orig && !loc.stems) au = `<div class="mrow"><span class="mic warn">${I('music')}</span><div class="grow"><b>${esc(s.media.name)}</b><small>O arquivo foi adicionado em outro aparelho. Adicione de novo aqui para tocar.</small></div><button class="btn sm" data-m="add">${I('plus')} Adicionar</button></div>`;
+  else if (loc.stems) au = `<div class="mrow"><span class="mic ok">${I('sliders')}</span><div class="grow"><b>Faixas prontas</b><small>Voz, bateria, baixo e instrumentos · sem internet</small></div><button class="btn sm pri" data-m="open">${I('sliders')} Abrir</button><button class="ib" data-m="more" aria-label="Opções do áudio">${I('more')}</button></div>`;
+  else au = `<div class="mrow"><span class="mic">${I('music')}</span><div class="grow"><b>${esc(s.media.name)}</b><small>Áudio original · toque em Separar para tirar a voz ou um instrumento</small></div><button class="btn sm pri" data-m="sep">${I('spark')} Separar</button><button class="btn sm" data-m="open">${I('play')}</button><button class="ib" data-m="more" aria-label="Opções do áudio">${I('more')}</button></div>`;
+  box.innerHTML = `<div class="mcard">${au}${yt}${s.yt ? '' : `<button class="mlink" data-m="ytadd">${I('play')} Adicionar vídeo do YouTube</button>`}<div id="ytBox"></div></div>`;
+  box.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mediaAct(s, b.dataset.m); };
+}
+async function mediaAct(s, k) {
+  if (k === 'add') return mediaPick(s);
+  if (k === 'open') return fxOpen(s);
+  if (k === 'sep') return sepChoose(s);
+  if (k === 'yt') return ytShow(s);
+  if (k === 'ytdel') { delete s.yt; save(); return mediaCard(s); }
+  if (k === 'ytadd') { const u = await modal({ title: 'Vídeo do YouTube', body: 'Cole o link do vídeo (Compartilhar → Copiar link no YouTube).', input: '', ok: 'Adicionar' }); if (!u) return; const id = PZM.ytId(u.trim()); if (!id) return toast('Link do YouTube inválido'); s.yt = { id, title: '' }; save(); mediaCard(s); ytTitle(s); return; }
+  if (k === 'more') return sheetMenu(s.media.name, [
+    ['spark', hasStems(s) ? 'Separar de novo' : 'Separar voz e instrumentos', () => sepChoose(s)],
+    ['plus', 'Trocar o arquivo de áudio', () => mediaPick(s)],
+    ['trash', 'Apagar áudio e faixas deste aparelho', async () => { if (!(await modal({ title: 'Apagar o áudio?', body: 'O arquivo e as faixas separadas saem deste aparelho. A cifra continua.', ok: 'Apagar', danger: true }))) return; await PZM.delPrefix(s.id + ':'); delete s.media; save(); fxClose(); mediaCard(s); toast('Áudio apagado'); }]
+  ]);
+}
+function mediaPick(s) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*,video/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.mp4,.mov,.webm';
+  inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; await mediaSet(s, f); };
+  inp.click();
+}
+async function mediaSet(s, f) {
+  if (f.size > 300 * 1024 * 1024) return toast('Arquivo grande demais (máximo 300 MB)');
+  toast('Guardando o áudio…');
+  try {
+    let dur = 0; try { const d = await PZM.decodeFile(f.slice ? f : new Blob([f])); dur = d.dur; } catch (e) { return toast('Não consegui ler esse arquivo. Tente MP3, M4A ou WAV.'); }
+    await PZM.delPrefix(s.id + ':'); await PZM.put(s.id + ':orig', f);
+    s.media = { name: f.name || 'Áudio', size: f.size, type: f.type, dur: Math.round(dur), at: Date.now(), stems: null }; save();
+    toast('Áudio adicionado'); if (cur === s) mediaCard(s);
+    if (cur === s) sepChoose(s);
+  } catch (e) { toast('Não deu para guardar: ' + (e.message || 'sem espaço no aparelho')); }
+}
+/* Escolha: no aparelho ou na nuvem */
+function sepChoose(s, cb) {
+  const gpu = !!navigator.gpu, mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  openPop(`<div class="pbox sepc" role="dialog" aria-modal="true" aria-label="Separar faixas"><h3>Separar voz e instrumentos</h3>
+    <p class="muted sm">${esc(s.title)} · ${fmtT(s.media && s.media.dur)} min</p>
+    <button class="sepopt" data-sep="local"><b>${I('phone')} No aparelho · grátis</b><span>A IA roda aqui mesmo, sem enviar a música. Na primeira vez baixa o modelo (172 MB, uma vez só). ${gpu ? 'Seu aparelho tem aceleração gráfica: deve levar poucos minutos.' : mobile ? 'Neste aparelho pode levar bastante tempo: deixe carregando e com a tela ligada.' : 'Pode levar alguns minutos.'}</span></button>
+    <button class="sepopt" data-sep="cloud"><b>${I('globe')} Na nuvem · centavos por música</b><span>Bem mais rápido em qualquer aparelho. Envia o áudio para separar e apaga em seguida. Precisa estar logado e da nuvem configurada.</span></button>
+  </div>`, e => { const b = e.target.closest('[data-sep]'); if (e.target === $('#pop')) return closePop(); if (!b) return; closePop(); sepRun(s, b.dataset.sep).then(r => cb && cb(r)); });
+}
+let SEP = null;
+async function sepRun(s, how) {
+  if (SEP) { toast('Já tem uma música sendo separada'); return false; }
+  SEP = { s, how, t0: Date.now() };
+  const bar = document.createElement('div'); bar.className = 'sepbar'; bar.innerHTML = `<div class="sb-in"><b>Separando “${esc(s.title)}”</b><span id="sepTxt">Começando…</span><div class="sb-p"><i id="sepP"></i></div><button class="btn sm" id="sepX">Cancelar</button></div>`;
+  document.body.appendChild(bar);
+  let wake = null; try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  const txt = t => { const e = $('#sepTxt'); if (e) e.textContent = t; }, pct = p => { const e = $('#sepP'); if (e) e.style.width = Math.round(p * 100) + '%'; };
+  $('#sepX').onclick = () => { if (SEP && SEP.how === 'local') PZM.cancelLocal(); SEP.cancel = true; bar.remove(); SEP = null; toast('Separação cancelada'); };
+  try {
+    const onProg = p => {
+      if (p.phase === 'decode') txt('Lendo o áudio…');
+      if (p.phase === 'upload') txt('Enviando para a nuvem…');
+      if (p.phase === 'cloud') txt(p.status === 'processing' ? 'A nuvem está separando…' : 'Na fila da nuvem…');
+      if (p.phase === 'model') { txt('Baixando a IA (só na primeira vez): ' + (p.total ? Math.round(p.got / p.total * 100) + '%' : Math.round(p.got / 1048576) + ' MB')); if (p.total) pct(p.got / p.total * 0.3); }
+      if (p.phase === 'log') txt(p.msg);
+      if (p.phase === 'ready') txt(p.ep === 'webgpu' ? 'IA pronta (acelerada)' : 'IA pronta');
+      if (p.phase === 'sep') { pct(0.3 + 0.7 * p.seg / p.nSeg); txt('Separando ' + Math.round(p.seg / p.nSeg * 100) + '%' + (p.eta ? ' · faltam ~' + (p.eta > 90 ? Math.round(p.eta / 60) + ' min' : p.eta + ' s') : '')); }
+      if (p.phase === 'save') txt('Guardando as faixas…');
+    };
+    const r = how === 'cloud' ? await PZM.separateCloud(s.id, onProg, await loadSb().catch(() => null)) : await PZM.separateLocal(s.id, onProg);
+    if (!SEP || SEP.cancel) return false;
+    s.media.stems = PZM.STEMS.slice(); s.media.how = how; s.media.sepAt = Date.now(); save();
+    toast('Faixas prontas! Funciona sem internet.'); if (cur === s) mediaCard(s);
+    return true;
+  } catch (e) {
+    if (SEP && !SEP.cancel) modal({ title: 'Não deu para separar', body: (e && e.message) || 'Erro desconhecido', ok: 'Ok' });
+    return false;
+  } finally { try { wake && wake.release(); } catch (e) {} bar.remove(); SEP = null; }
+}
+/* Painel de faixas (player) */
+const FX_PRESETS = [['Tudo', { vocals: 1, drums: 1, bass: 1, other: 1 }], ['Sem voz', { vocals: 0, drums: 1, bass: 1, other: 1 }], ['Só voz', { vocals: 1, drums: 0, bass: 0, other: 0 }], ['Sem bateria', { vocals: 1, drums: 0, bass: 1, other: 1 }], ['Sem baixo', { vocals: 1, drums: 1, bass: 0, other: 1 }], ['Sem violão/teclado', { vocals: 1, drums: 1, bass: 1, other: 0 }]];
+async function fxOpen(s) {
+  if (BAND.open) accClose();
+  const loc = await mediaLocal(s); if (!loc.orig && !loc.stems) return toast('O áudio não está neste aparelho');
+  try { await PZM.player.load(s.id, loc.stems ? PZM.STEMS : null); } catch (e) { return toast(e.message); }
+  FX.s = s; FX.open = true; s.fx = Object.assign({ vols: { vocals: 0, drums: 1, bass: 1, other: 1 }, rate: 1 }, s.fx || {});
+  let bar = $('#fxbar'); if (!bar) { bar = document.createElement('div'); bar.id = 'fxbar'; bar.className = 'accbar fxbar'; document.body.appendChild(bar); }
+  bar.hidden = false; document.body.classList.add('accopen');
+  fxRender(); fxApply();
+}
+function fxApply() { const s = FX.s; if (!s) return; const st = PZM.player.st; Object.keys(st.els).forEach(k => PZM.player.setVol(k, k === 'orig' ? 1 : (s.fx.vols[k] != null ? s.fx.vols[k] : 1))); PZM.player.setRate(s.fx.rate || 1); }
+function fxClose() { PZM.player.unload(); FX.open = false; FX.s = null; clearInterval(FX.t); const b = $('#fxbar'); if (b) b.hidden = true; if (!BAND.open) document.body.classList.remove('accopen'); }
+function fxRender() {
+  const bar = $('#fxbar'), s = FX.s; if (!bar || !s) return;
+  const st = PZM.player.st, stems = Object.keys(st.els), dur = (st.master && st.master.duration) || (s.media && s.media.dur) || 0;
+  bar.innerHTML = `<div class="acc-in">
+    <div class="acc-top"><div class="fx-t"><small>Faixas</small><b>${esc(s.title)}</b></div>
+      <button class="btn sm" data-f="band">${I('band')} Banda</button><button class="ib" data-f="close" aria-label="Fechar faixas">${I('close')}</button></div>
+    <div class="fx-seek"><span id="fxCur">0:00</span><input type="range" id="fxPos" min="0" max="${Math.max(1, dur)}" step="0.1" value="0" aria-label="Posição"><span>${fmtT(dur)}</span></div>
+    <div class="fx-ctl"><button class="btn big" data-f="back" aria-label="Voltar 5 segundos">−5s</button><button class="btn big pri fx-go" data-f="play">${PZM.player.playing() ? I('stop') + ' Pausar' : I('play') + ' Tocar'}</button>
+      <button class="btn big${st.a != null ? ' on' : ''}" data-f="A">A</button><button class="btn big${st.b != null ? ' on' : ''}" data-f="B">B</button>
+      <select data-f="rate" aria-label="Velocidade">${[0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.25].map(r => `<option value="${r}" ${r === (s.fx.rate || 1) ? 'selected' : ''}>${r === 1 ? 'Normal' : r + 'x'}</option>`).join('')}</select></div>
+    ${stems[0] === 'orig' ? `<p class="muted sm fx-tip">Áudio original. <button class="mlink" data-f="sep">${I('spark')} Separar voz e instrumentos</button></p>` : `
+    <div class="fx-pre">${FX_PRESETS.map(([n]) => `<button class="chip2" data-pre="${n}">${n}</button>`).join('')}</div>
+    <div class="fx-mix">${stems.map(k => `<label class="fx-st"><span>${PZM.STEM_NAME[k]}</span><input type="range" min="0" max="1" step="0.05" value="${s.fx.vols[k] != null ? s.fx.vols[k] : 1}" data-vol="${k}"><button class="ib${(s.fx.vols[k] || 0) === 0 ? ' off' : ''}" data-mute="${k}" aria-label="Ligar ou desligar ${PZM.STEM_NAME[k]}">${(s.fx.vols[k] || 0) === 0 ? '✕' : '♪'}</button></label>`).join('')}</div>`}
+    <label class="chk fx-fol"><input type="checkbox" id="fxFol" ${FX.follow ? 'checked' : ''}> Rolar a cifra junto com a música</label>
+  </div>`;
+  bar.onclick = fxClick;
+  bar.oninput = e => { const v = e.target.closest('[data-vol]'); if (v) { s.fx.vols[v.dataset.vol] = +v.value; PZM.player.setVol(v.dataset.vol, +v.value); save(true); } if (e.target.id === 'fxPos') { PZM.player.seek(+e.target.value); } };
+  bar.onchange = e => { if (e.target.dataset.f === 'rate') { s.fx.rate = +e.target.value; PZM.player.setRate(s.fx.rate); save(true); } if (e.target.id === 'fxFol') FX.follow = e.target.checked; };
+  clearInterval(FX.t); FX.t = setInterval(fxTick, 250);
+}
+function fxTick() {
+  const st = PZM.player.st, m = st.master; if (!m) return;
+  const pos = $('#fxPos'), c = $('#fxCur'); if (pos && document.activeElement !== pos) pos.value = m.currentTime; if (c) c.textContent = fmtT(m.currentTime);
+  if (FX.follow && !m.paused && m.duration) { const sh = $('#sheet'); if (sh) { const r = sh.getBoundingClientRect(), top = r.top + scrollY, h = sh.scrollHeight - innerHeight * 0.45; if (h > 0) scrollTo({ top: top - 120 + h * (m.currentTime / m.duration), behavior: 'smooth' }); } }
+  if (m.ended) { const g = $('.fx-go'); if (g) g.innerHTML = I('play') + ' Tocar'; }
+}
+async function fxClick(e) {
+  const b = e.target.closest('[data-f],[data-pre],[data-mute]'); if (!b) return; const s = FX.s, st = PZM.player.st;
+  if (b.dataset.pre) { const p = FX_PRESETS.find(x => x[0] === b.dataset.pre); s.fx.vols = Object.assign({}, p[1]); save(true); fxApply(); return fxRender(); }
+  if (b.dataset.mute) { const k = b.dataset.mute; s.fx.vols[k] = (s.fx.vols[k] || 0) === 0 ? 1 : 0; save(true); fxApply(); return fxRender(); }
+  const k = b.dataset.f;
+  if (k === 'close') return fxClose();
+  if (k === 'play') { if (PZM.player.playing()) PZM.player.pause(); else { try { ACC.unlock(ac()); } catch (er) {} await PZM.player.play(); } b.innerHTML = PZM.player.playing() ? I('stop') + ' Pausar' : I('play') + ' Tocar'; return; }
+  if (k === 'back') return PZM.player.seek((st.master ? st.master.currentTime : 0) - 5);
+  if (k === 'A') { st.a = st.a == null ? st.master.currentTime : null; if (st.a == null) st.b = null; toast(st.a == null ? 'Repetição desligada' : 'Início do trecho marcado. Toque em B no fim.'); return fxRender(); }
+  if (k === 'B') { if (st.a == null) return toast('Marque o início com A'); st.b = st.b == null ? Math.max(st.a + 1, st.master.currentTime) : null; toast(st.b == null ? 'Repetição desligada' : 'Repetindo o trecho'); if (st.b != null) PZM.player.seek(st.a); return fxRender(); }
+  if (k === 'sep') { fxClose(); return sepChoose(s); }
+  if (k === 'band') { fxClose(); return accOpen(s); }
+}
+/* YouTube na música */
+async function ytShow(s) {
+  const box = $('#ytBox'); if (!box || !s.yt) return;
+  box.innerHTML = `<div class="ytwrap"><div id="ytP"></div></div><div class="ytctl"><button class="btn sm" data-y="back">−5s</button><select data-y="rate" aria-label="Velocidade">${[0.5, 0.75, 1, 1.25, 1.5].map(r => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r === 1 ? 'Normal' : r + 'x'}</option>`).join('')}</select><button class="btn sm" data-y="A">A</button><button class="btn sm" data-y="B">B</button><a class="btn sm" href="https://www.youtube.com/watch?v=${s.yt.id}" target="_blank" rel="noopener">Abrir no YouTube</a></div>`;
+  const YT = await PZM.ytLoad(); if (!YT) { box.querySelector('.ytwrap').innerHTML = '<p class="muted">Sem internet para carregar o YouTube.</p>'; return; }
+  const yl = { a: null, b: null };
+  const pl = new YT.Player('ytP', { videoId: s.yt.id, width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
+    events: { onReady: () => { try { const d = pl.getVideoData(); if (d && d.title && !s.yt.title) { s.yt.title = d.title; save(true); } } catch (e) {} } } });
+  clearInterval(FX.yt); FX.yt = setInterval(() => { if (!document.body.contains(box)) return clearInterval(FX.yt); try { if (yl.b != null && pl.getCurrentTime() >= yl.b) pl.seekTo(yl.a, true); } catch (e) {} }, 250);
+  box.onclick = e => { const b = e.target.closest('[data-y]'); if (!b) return; const k = b.dataset.y; const t = pl.getCurrentTime ? pl.getCurrentTime() : 0;
+    if (k === 'back') pl.seekTo(Math.max(0, t - 5), true);
+    if (k === 'A') { yl.a = yl.a == null ? t : null; if (yl.a == null) yl.b = null; b.classList.toggle('on', yl.a != null); }
+    if (k === 'B') { if (yl.a == null) return toast('Marque o início com A'); yl.b = yl.b == null ? Math.max(yl.a + 1, t) : null; b.classList.toggle('on', yl.b != null); if (yl.b != null) pl.seekTo(yl.a, true); } };
+  box.onchange = e => { if (e.target.dataset.y === 'rate') try { pl.setPlaybackRate(+e.target.value); } catch (x) {} };
+}
+async function ytTitle(s) {
+  try { const r = await fetch('https://noembed.com/embed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + s.yt.id)); const j = await r.json(); if (j && j.title) { s.yt.title = j.title; save(true); if (cur === s) mediaCard(s); return j; } } catch (e) {}
+  return null;
+}
+/* Adicionar do YouTube a um repertório (navegador do app no Android; colar links no site) */
+function ytAddToSet(l, info) {
+  const c = PZM.ytClean(info.title || ''), nt = norm(c.title);
+  let s = D.songs.find(x => x.yt && x.yt.id === info.vid);
+  if (!s && nt) s = D.songs.find(x => { const a = norm(x.title); return a && (a === nt || (a.length > 3 && (nt.includes(a) || a.includes(nt))) ) && (!c.artist || !x.artist || norm(x.artist).includes(norm(c.artist)) || norm(c.artist).includes(norm(x.artist))); });
+  let created = false;
+  if (!s) { s = newSong({ title: c.title || info.title || 'Vídeo do YouTube', artist: c.artist || info.channel || '', text: '', genre: '' }); D.songs.push(s); created = true; }
+  s.yt = { id: info.vid, title: info.title || '' };
+  if (l && !l.items.includes(s.id)) l.items.push(s.id);
+  save();
+  return { s, created, msg: (created ? '✓ Nova: ' : '✓ ') + s.title + (l ? ' → ' + l.name : '') };
+}
+let YTSET = null;
+async function ytSetFlow(l) {
+  if (!l) {
+    const names = D.setlists.map(x => x.name);
+    const n = await modal({ title: 'Repertório pelo YouTube', body: names.length ? 'Digite o nome de um repertório existente ou de um novo.' : 'Dê um nome ao repertório (ex.: Festa sábado).', input: names[names.length - 1] || 'Festa', ok: 'Continuar' });
+    if (!n) return; l = D.setlists.find(x => norm(x.name) === norm(n)); if (!l) { l = { id: uid(), name: n, items: [] }; D.setlists.push(l); save(); }
+  }
+  YTSET = l;
+  const K = PzKeys();
+  if (K && K.openBrowser && isNative()) { K.openBrowser({ url: 'https://m.youtube.com/', mode: 'yt' }); return; }
+  const txt = await modal({ title: 'Adicionar do YouTube → ' + l.name, body: 'Cole um ou mais links de vídeos do YouTube, um por linha. O vídeo toca pelo player oficial (precisa de internet).', input: '', area: true, ok: 'Adicionar' });
+  if (!txt) return;
+  const ids = [...new Set(String(txt).split(/\s+/).map(PZM.ytId).filter(Boolean))]; let n = 0;
+  for (const vid of ids) { const j = await (async () => { try { const r = await fetch('https://noembed.com/embed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + vid)); return await r.json(); } catch (e) { return {}; } })(); ytAddToSet(l, { vid, title: j.title || '', channel: j.author_name || '' }); n++; }
+  toast(n ? n + (n === 1 ? ' vídeo adicionado' : ' vídeos adicionados') + ' a ' + l.name : 'Nenhum link válido');
+  location.hash = 'set-' + l.id; route();
+}
+function ytFromBrowser(d) {
+  const K = PzKeys();
+  try {
+    const info = JSON.parse(d.raw ? JSON.parse(d.raw) : '{}');
+    if (!info.vid) { K && K.browserStatus({ text: 'Abra um vídeo para adicionar', ok: false }); return; }
+    const r = ytAddToSet(YTSET, info);
+    K && K.browserStatus({ text: r.msg.slice(0, 48), ok: true });
+  } catch (e) { K && K.browserStatus({ text: 'Não consegui adicionar', ok: false }); }
+}
+/* Preparar repertório para o show */
+async function setPrepare(l) {
+  const items = l.items.map(songById).filter(Boolean);
+  const rows = await Promise.all(items.map(async s => { const loc = await mediaLocal(s); return { s, ready: loc.stems, orig: loc.orig, yt: !!s.yt }; }));
+  const need = rows.filter(r => r.orig && !r.ready);
+  openPop(`<div class="pbox prep" role="dialog" aria-modal="true" aria-label="Preparar para o show"><h3>Preparar “${esc(l.name)}” para o show</h3>
+    <ul class="preplist">${rows.map(r => `<li><span class="pst ${r.ready ? 'ok' : r.orig ? 'todo' : r.yt ? 'yt' : 'band'}">${r.ready ? '✓' : r.orig ? '✂' : r.yt ? '▶' : '♫'}</span><div class="grow"><b>${esc(r.s.title)}</b><small>${r.ready ? 'Faixas prontas · sem internet' : r.orig ? 'Áudio adicionado · falta separar' : r.yt ? 'Só vídeo do YouTube · precisa de internet' : 'Sem áudio · use a banda virtual'}</small></div>${!r.orig && !r.ready ? `<button class="btn sm" data-addau="${r.s.id}">${I('plus')} Áudio</button>` : ''}</li>`).join('')}</ul>
+    <p class="muted sm">${need.length ? need.length + ' música(s) para separar. Faça em casa, com internet e o aparelho carregando.' : 'Tudo que tem áudio já está pronto.'}</p>
+    <div class="row wrapr">${need.length ? `<button class="btn pri" data-prep="local">${I('phone')} Separar no aparelho</button><button class="btn" data-prep="cloud">${I('globe')} Separar na nuvem</button>` : ''}<button class="btn" data-prep="close">Fechar</button></div></div>`, async e => {
+    const b = e.target.closest('[data-prep],[data-addau]'); if (e.target === $('#pop')) return closePop(); if (!b) return;
+    if (b.dataset.addau) { closePop(); const s = songById(b.dataset.addau); location.hash = 'song-' + s.id; setTimeout(() => mediaPick(s), 400); return; }
+    const how = b.dataset.prep; closePop(); if (how === 'close') return;
+    let ok = 0;
+    for (const r of need) { if (!(await sepRun(r.s, how))) break; ok++; }
+    toast(ok === need.length ? 'Repertório pronto para o show!' : ok + ' de ' + need.length + ' separadas');
+  });
+}
+
 /* ================= Início (estilo streaming) ================= */
 // Ilustrações dos cards: SVG com fundo em degradê e um desenho simples de cada ferramenta
 const ART_BG = {
@@ -650,6 +864,7 @@ function homeEdit() {
 /* ================= Biblioteca ================= */
 function removeSongs(ids) {
   const set = new Set(ids);
+  ids.forEach(id => { try { PZM.delPrefix(id + ':'); } catch (e) {} });
   D.songs = D.songs.filter(x => !set.has(x.id));
   D.setlists.forEach(l => l.items = l.items.filter(i => !set.has(i)));
   D.deleted = (D.deleted || []).concat(ids).slice(-2000);
@@ -811,6 +1026,7 @@ function viewSong(s) {
       <div class="grp"><button class="btn sq" data-a="f-" aria-label="Diminuir letra">A−</button><button class="btn sq" data-a="f+" aria-label="Aumentar letra">A+</button>
         <label class="tg"><input type="checkbox" id="cols"> 2 colunas</label><label class="tg"><input type="checkbox" id="clean"> Só a música</label></div>
     </div>
+    <div id="mediaBox"></div>
     <div id="bestBox"></div>
     <div id="info" class="info"></div>
     <div id="sheet" class="sheet"></div>
@@ -848,6 +1064,7 @@ function viewSong(s) {
   $('#sheet').onclick = e => { const c = e.target.closest('.ch'); if (c) chordPop(c, s, draw); };
   $('#goStage').onclick = () => openStage([s.id], 0);
   $('#goRec').onclick = () => openRec(s);
+  mediaCard(s);
   $('#goBand').onclick = () => BAND.open && BAND.s === s ? accClose() : accOpen(s);
   $('#more').onclick = () => sheetMenu(s.title, [
     ['edit', 'Editar cifra', () => { location.hash = 'edit-' + s.id; }],
@@ -1066,6 +1283,7 @@ function viewSet(id) {
       <ol class="setl">${l.items.map((sid, i) => { const s = songById(sid); return `<li><span class="sn">${i + 1}</span><a href="#song-${s.id}" class="grow"><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.key ? ' · ' + esc(realKey(s)) : ''}${s.capo ? ' · capo ' + s.capo : ''} · ~${fmtMin(songSecs(s))}</small></a>
         <button class="btn sq" data-up="${i}" aria-label="Subir">↑</button><button class="btn sq" data-dn="${i}" aria-label="Descer">↓</button><button class="btn sq" data-rm="${i}" aria-label="Remover">×</button></li>`; }).join('')}</ol>
       <div class="row wrapr"><select id="addS" class="in grow" aria-label="Adicionar música"><option value="">+ Adicionar música…</option>${D.songs.filter(s => !l.items.includes(s.id)).map(s => `<option value="${s.id}">${esc(s.title)}${s.artist ? ' — ' + esc(s.artist) : ''}</option>`).join('')}</select></div>
+      <div class="row wrapr setx"><button class="btn" id="ytSet">${I('play')} Adicionar do YouTube</button><button class="btn" id="prepSet" ${l.items.length ? '' : 'disabled'}>${I('spark')} Preparar para o show</button></div>
       <div class="row wrapr foot"><button class="btn" id="ren">Renomear</button><button class="btn danger" id="delS">Excluir repertório</button></div></section>`;
     $('#addS').onchange = e => { if (e.target.value) { l.items.push(e.target.value); save(); draw(); } };
     $('.setl').onclick = e => { const b = e.target.closest('button'); if (!b) return;
@@ -1074,6 +1292,7 @@ function viewSet(id) {
       if (b.dataset.rm) l.items.splice(+b.dataset.rm, 1);
       save(); draw(); };
     $('#play').onclick = () => openStage(l.items.slice(), 0);
+    $('#ytSet').onclick = () => ytSetFlow(l); $('#prepSet').onclick = () => setPrepare(l);
     $('#ren').onclick = async () => { const n = await modal({ title: 'Renomear', input: l.name, ok: 'Salvar' }); if (n) { l.name = n; save(); draw(); } };
     $('#delS').onclick = async () => { if (await modal({ title: 'Excluir repertório?', body: 'As músicas continuam na biblioteca.', ok: 'Excluir', danger: true })) { D.setlists = D.setlists.filter(x => x !== l); save(); location.hash = 'sets'; } };
   };
@@ -2431,6 +2650,7 @@ function initBrowserBridge() {
   const K = PzKeys(); if (!K || !K.addListener) return;
   try {
     K.addListener('cifra', importFromBrowser);
+    K.addListener('ytadd', ytFromBrowser);
     K.addListener('browserClosed', () => { if (BR.count) toast(BR.count + (BR.count === 1 ? ' cifra importada' : ' cifras importadas')); BR.count = 0; if ((location.hash || '#lib') === '#lib') route(); else location.hash = 'lib'; });
   } catch (e) {}
 }

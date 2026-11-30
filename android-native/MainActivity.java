@@ -35,7 +35,7 @@ public class MainActivity extends BridgeActivity {
     static volatile String pendingUrl = null;
     static MainActivity self;
     PzKeys pz;
-    FrameLayout browserRoot; WebView bwv; Button bImport; TextView bTitle; int imported = 0; String homeUrl = "https://www.cifraclub.com.br/";
+    FrameLayout browserRoot; WebView bwv; Button bImport, bSites; TextView bTitle; int imported = 0; String homeUrl = "https://www.cifraclub.com.br/", bMode = "cifra";
     final Handler ui = new Handler(Looper.getMainLooper());
 
     /* Lê a cifra da página aberta: busca a versão original (sem quebras do celular) e, se não der, usa a página na tela */
@@ -54,14 +54,15 @@ public class MainActivity extends BridgeActivity {
         b.setMinWidth(dp(44)); b.setMinimumWidth(dp(44)); b.setMinHeight(dp(44)); b.setMinimumHeight(dp(44)); b.setPadding(dp(10), 0, dp(10), 0);
         return b;
     }
-    void showBrowser(String url) {
+    void showBrowser(String url, String mode) {
+        bMode = mode == null ? "cifra" : mode;
         if (browserRoot == null) {
             Context c = this;
             browserRoot = new FrameLayout(c); browserRoot.setBackgroundColor(0xFF0F0D0C); browserRoot.setClickable(true);
             LinearLayout col = new LinearLayout(c); col.setOrientation(LinearLayout.VERTICAL);
             LinearLayout bar = new LinearLayout(c); bar.setOrientation(LinearLayout.HORIZONTAL); bar.setGravity(Gravity.CENTER_VERTICAL);
             bar.setBackgroundColor(0xFF1A1715); bar.setPadding(dp(8), sysBar("status_bar_height") + dp(6), dp(8), dp(8));
-            Button close = mkBtn("✕"), back = mkBtn("‹"), home = mkBtn("⌂"), sites = mkBtn("Sites");
+            Button close = mkBtn("✕"), back = mkBtn("‹"), home = mkBtn("⌂"), sites = mkBtn("Sites"); bSites = sites;
             bTitle = new TextView(c); bTitle.setTextColor(0xFFF4EEE6); bTitle.setTextSize(15); bTitle.setSingleLine(true); bTitle.setEllipsize(TextUtils.TruncateAt.END);
             bTitle.setTypeface(Typeface.DEFAULT_BOLD); bTitle.setPadding(dp(10), 0, dp(10), 0);
             LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT); sp.setMargins(0, 0, dp(6), 0);
@@ -89,11 +90,11 @@ public class MainActivity extends BridgeActivity {
             bImport.setOnClickListener(v -> doImport());
             ((FrameLayout) getWindow().getDecorView()).addView(browserRoot, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         }
-        imported = 0; resetImportBtn();
+        imported = 0; resetImportBtn(); bSites.setVisibility("yt".equals(bMode) ? View.GONE : View.VISIBLE);
         browserRoot.setVisibility(View.VISIBLE); browserRoot.bringToFront();
         if (url != null && url.length() > 0) { homeUrl = url; bwv.loadUrl(url); }
     }
-    void resetImportBtn() { bImport.setEnabled(true); bImport.setText(imported > 0 ? "⬇  Importar esta cifra  ·  " + imported : "⬇  Importar esta cifra"); }
+    void resetImportBtn() { bImport.setEnabled(true); String t = "yt".equals(bMode) ? "＋  Adicionar ao repertório" : "⬇  Importar esta cifra"; bImport.setText(imported > 0 ? t + "  ·  " + imported : t); }
     void browserStatus(String t) {
         bImport.setText(t); ui.removeCallbacksAndMessages(null); ui.postDelayed(this::resetImportBtn, 2200);
     }
@@ -102,7 +103,19 @@ public class MainActivity extends BridgeActivity {
         final String[] urls = { "https://www.cifraclub.com.br/", "https://www.cifras.com.br/", "https://www.ultimate-guitar.com/", "https://www.google.com/search?q=cifra" };
         new AlertDialog.Builder(this).setTitle("Abrir site de cifras").setItems(names, (d, w) -> { homeUrl = urls[w]; bwv.loadUrl(urls[w]); }).show();
     }
+    static final String YT_EXTRACT = "(function(){var u=location.href;var m=u.match(new RegExp('(?:[?&]v=|youtu\\\\.be/|/shorts/|/live/)([A-Za-z0-9_-]{11})'));if(!m)return '';"
+        + "var t=(document.title||'').replace(new RegExp('\\\\s*-\\\\s*YouTube\\\\s*$'),'');var c='';var a=document.querySelector('ytm-slim-owner-renderer .slim-owner-channel-name, .slim-owner-channel-name, #owner #channel-name a, ytm-channel-name');if(a)c=a.textContent.trim();"
+        + "return JSON.stringify({vid:m[1],title:t,channel:c,url:u});})()";
     void doImport() {
+        if ("yt".equals(bMode)) {
+            bImport.setEnabled(false); bImport.setText("Adicionando…");
+            bwv.evaluateJavascript(YT_EXTRACT, value -> {
+                if (value != null && value.length() > 4 && !"null".equals(value) && !"\"\"".equals(value)) {
+                    JSObject d = new JSObject(); d.put("raw", value); if (pz != null) pz.emit("ytadd", d); else browserStatus("Abra o app de novo e tente");
+                } else browserStatus("Abra um vídeo para adicionar");
+            });
+            return;
+        }
         bImport.setEnabled(false); bImport.setText("Importando…");
         bwv.evaluateJavascript(BROWSER_EXTRACT, value -> {
             if (value != null && value.length() > 4 && !"null".equals(value) && !"\"\"".equals(value)) {
@@ -174,8 +187,9 @@ public class MainActivity extends BridgeActivity {
         @PluginMethod
         public void openBrowser(PluginCall call) {
             final String url = call.getString("url", "https://www.cifraclub.com.br/");
+            final String mode = call.getString("mode", "cifra");
             final MainActivity a = (MainActivity) getActivity(); a.pz = this;
-            a.runOnUiThread(() -> { a.showBrowser(url); call.resolve(); });
+            a.runOnUiThread(() -> { a.showBrowser(url, mode); call.resolve(); });
         }
 
         @PluginMethod

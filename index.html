@@ -433,6 +433,25 @@ b.ch.accnow{background:#ff8a4c;color:#1b0f08!important;border-radius:6px;box-sha
 .accsc b{font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.6)}.accsc small{font-size:11.5px;opacity:.85}.accsc.on{border-color:#ff8a4c;box-shadow:0 0 0 3px rgba(255,138,76,.3)}
 .accbtn{grid-column:1/-1}
 @media(max-width:560px){.acc-top{flex-wrap:wrap}.acc-bpm{order:5;flex-basis:100%;justify-content:center;margin-top:6px}.acc-bpm .btn{min-height:36px}.acc-sty small{display:none}.acc-ctl{grid-template-columns:1fr 1fr 1fr;grid-template-areas:'go go end' 'a b fill'}.acc-ctl .acc-go{grid-area:go}.acc-ctl .acc-end{grid-area:end}.acc-ctl [data-acc=A]{grid-area:a}.acc-ctl [data-acc=B]{grid-area:b}.acc-ctl [data-acc=fill]{grid-area:fill}.acc-ctl .btn{min-height:50px}.acc-ch b{font-size:28px}.acc-part{min-width:0}.acc-now{margin:8px 2px}}
+
+/* Faixas e YouTube */
+.mcard{margin:12px 0;padding:10px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;align-items:center;gap:10px}.mrow .grow{min-width:0;display:flex;flex-direction:column}.mrow small{color:var(--mute);font-size:12.5px;line-height:1.3}.mrow b{font-size:14.5px}
+.mic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--acc2);color:var(--acc);flex:none}.mic.ok{background:rgba(46,160,90,.15);color:#2ea05a}.mic.yt{background:rgba(229,56,59,.14);color:#e5383b}.mic.warn{background:rgba(240,160,32,.15);color:#d08a10}
+.mlink{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 2px;align-self:flex-start}.mlink svg.i{width:16px;height:16px}
+.ytwrap{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.ytwrap iframe,.ytwrap>div{position:absolute;inset:0;width:100%;height:100%}
+.ytctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ytctl .btn.on{border-color:var(--acc);color:var(--acc)}.ytctl select{border-radius:10px;padding:6px;border:1px solid var(--line);background:var(--sec);color:inherit;font:inherit}
+.sepc{max-width:460px}.sepopt{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;padding:14px;margin-top:10px;border-radius:14px;border:1px solid var(--line);background:var(--sec);color:inherit;font:inherit;cursor:pointer}.sepopt b{display:flex;align-items:center;gap:8px;font-size:15px}.sepopt span{font-size:13px;color:var(--mute);line-height:1.4}.sepopt:hover{border-color:var(--acc)}
+.sepbar{position:fixed;left:10px;right:10px;top:calc(70px + env(safe-area-inset-top));z-index:58;display:flex;justify-content:center;pointer-events:none}.sb-in{pointer-events:auto;width:min(560px,100%);background:rgba(20,14,10,.95);color:#fff;border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}.sb-in b{font-size:14px}.sb-in span{font-size:12.5px;opacity:.8;grid-column:1}.sb-in .btn{grid-row:1/3;grid-column:2;align-self:center;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.2)}.sb-p{grid-column:1/-1;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.sb-p i{display:block;height:100%;width:0;background:#ff8a4c;transition:width .3s}
+.fx-t{flex:1;min-width:0;display:flex;flex-direction:column}.fx-t small{font-size:11px;opacity:.6;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.fx-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-seek{display:flex;align-items:center;gap:8px;margin:10px 2px;font:700 12px 'JetBrains Mono',monospace;opacity:.9}.fx-seek input{flex:1;accent-color:#ff8a4c}
+.fx-ctl{display:grid;grid-template-columns:.8fr 1.6fr .6fr .6fr 1fr;gap:8px}.fx-ctl .btn{min-height:50px;justify-content:center}.fx-ctl .btn.on{border-color:#ff8a4c!important;color:#ffb07a!important}.fx-ctl select{border-radius:12px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.16);font:inherit;padding:0 6px}.fx-ctl select option{color:#000}
+.fx-pre{display:flex;gap:6px;overflow-x:auto;margin:12px 0 6px;scrollbar-width:none}.chip2{flex:none;padding:7px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.fx-mix{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:6px}.fx-st{display:grid;grid-template-columns:86px 1fr 34px;align-items:center;gap:6px;font-size:13px;font-weight:700}.fx-st input{accent-color:#ff8a4c;width:100%}.fx-st .ib{width:34px;height:34px;color:#fff}.fx-st .ib.off{color:#ff6b6b}
+.fx-fol{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;opacity:.85}.fx-tip{margin:10px 0 0;color:rgba(255,255,255,.7)!important}.fxbar .mlink{color:#ffb07a}
+.setx{margin:10px 0}.prep{max-width:520px}.preplist{list-style:none;padding:0;margin:10px 0;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}.preplist li{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:var(--sec)}.preplist .grow{min-width:0;display:flex;flex-direction:column}.preplist small{color:var(--mute);font-size:12px}
+.pst{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none;background:var(--line)}.pst.ok{background:#2ea05a;color:#fff}.pst.todo{background:var(--acc);color:#1b0f08}.pst.yt{background:#e5383b;color:#fff}.pst.band{background:#7b4bc4;color:#fff}
+@media(max-width:560px){.fx-ctl{grid-template-columns:1fr 1fr 1fr;grid-template-areas:'go go rate' 'back a b'}.fx-ctl .fx-go{grid-area:go}.fx-ctl select{grid-area:rate}.fx-ctl [data-f=back]{grid-area:back}.fx-ctl [data-f=A]{grid-area:a}.fx-ctl [data-f=B]{grid-area:b}.fx-mix{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -512,6 +531,8 @@ b.ch.accnow{background:#ff8a4c;color:#1b0f08!important;border-radius:6px;box-sha
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="core.js"></script>
 <script src="course.js"></script>
+<script src="vendor/webm-muxer.js"></script>
+<script src="media.js"></script>
 <script src="accomp.js"></script>
 <script src="app.js"></script>
 </body>

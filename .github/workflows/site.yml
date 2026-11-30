@@ -21,7 +21,7 @@ jobs:
       - name: Montar pasta do site
         run: |
           mkdir _site
-          cp index.html core.js course.js accomp.js app.js sw.js manifest.webmanifest icon-*.png icon.svg _site/ && cp -r img snd _site/
+          cp index.html core.js course.js accomp.js media.js sep-worker.js app.js sw.js manifest.webmanifest icon-*.png icon.svg _site/ && cp -r img snd vendor _site/
           (cd chrome-ext && zip -qr ../_site/palco-cifras-chrome.zip .)
           sed -i "s/__PZ_VERSION__/${{ github.run_number }}/" _site/app.js
       - uses: actions/configure-pages@v5
