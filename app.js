@@ -134,11 +134,12 @@ const ICP = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', head: '<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/>', cam: '<path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/>', palette: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.4-1.3-1.7-1.3-3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4c0-4.3-4-7.8-9-7.8z"/>', box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>', file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>', mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>', tuner: '<path d="M12 21a9 9 0 1 1 9-9"/><path d="m12 12 5-5"/><circle cx="12" cy="12" r="1.5"/>', book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  curso: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'
 };
 const I = (n, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICP[n] || '') + '</svg>';
 function paintIcons(root) { $$('i[data-ic]', root || document).forEach(el => { el.outerHTML = I(el.dataset.ic); }); }
-const NAV = [['lib', 'Biblioteca'], ['sets', 'Repertórios'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
+const NAV = [['lib', 'Biblioteca'], ['curso', 'Curso'], ['sets', 'Repertórios'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
 $('#navd').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-nav="${k}">${I(k)}<span>${t}</span></a>`).join('');
 paintIcons();
 
@@ -166,10 +167,11 @@ function go(hash, opts) {
 function applyPend() {
   if (!PEND) return; const p = PEND; PEND = null;
   if (p.tab) { const t = $(`.tabs [data-tab="${p.tab}"]`); if (t) t.click(); }
-  if (p.anchor) { const el = document.getElementById(p.anchor); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('flash-target'); void el.offsetWidth; el.classList.add('flash-target'); } }
+  if (p.anchor) { const el = document.getElementById(p.anchor); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('flash-target'); void el.offsetWidth; el.classList.add('flash-target'); } }
 }
 const MENU = () => [
   ['Cifras', [['lib', 'Biblioteca', 'lib'], ['heart', 'Favoritas', 'lib', { fav: 1 }], ['globe', 'Navegar e importar cifras', 'browse'], ['plus', 'Nova cifra (colar)', 'import'], ['link', 'Importar do Cifra Club', 'import', { tab: 'cc' }], ['file', 'Importar arquivo ou backup', 'import', { tab: 'file' }]]],
+  ['Aprender', [['curso', 'Curso Método Palco', 'curso'], ['book', 'Dicionário do método', 'curso', { anchor: 'g-dic' }]]],
   ['Tocar', [['sets', 'Repertórios', 'sets'], ['insights', 'Sua evolução', 'insights']]],
   ['Ferramentas', [['metro', 'Metrônomo', 'tools', { anchor: 't-metro' }], ['tuner', 'Afinador', 'tools', { anchor: 't-tuner' }], ['book', 'Dicionário de acordes', 'tools', { anchor: 't-dict' }], ['mic', 'Gravar ensaio (áudio)', 'tools', { anchor: 't-rec' }]]],
   ['Conta e ajustes', [['user', SY && SY.user ? 'Sua conta' : 'Entrar e sincronizar', 'config', { anchor: 'c-acct' }], ['key', 'Pedal, teclado e controles', 'config', { anchor: 'c-keys' }], ['head', 'Fone Bluetooth', 'config', { anchor: 'c-fone' }], ['cam', 'Câmera e gestos', 'config', { anchor: 'c-cam' }], ['palette', 'Aparência', 'config', { anchor: 'c-look' }], ['box', 'Backup', 'config', { anchor: 'c-backup' }], ['phone', 'Instalar o app', 'config', { anchor: 'c-install' }]]]
@@ -250,7 +252,7 @@ function route() {
     } catch (e) { return viewImport(); }
   }
   const [v, id] = h.split(/-(.+)/);
-  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'lib') || ((v === 'song' || v === 'pasta') && a.dataset.nav === 'lib') || (v === 'set' && a.dataset.nav === 'sets')));
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'lib') || ((v === 'song' || v === 'pasta') && a.dataset.nav === 'lib') || ((v === 'aula' || v === 'teste') && a.dataset.nav === 'curso') || (v === 'set' && a.dataset.nav === 'sets')));
   window.scrollTo(0, 0); main.onclick = null;
   if (typeof TU !== 'undefined' && TU.stream) tunerStop();
   if (typeof M !== 'undefined' && M.timer && !ST.open) metroStop();
@@ -263,6 +265,9 @@ function route() {
   if (v === 'config') return viewConfig();
   if (v === 'insights') return viewInsights();
   if (v === 'pasta') return viewFolder(id || '');
+  if (v === 'curso') return viewCourse();
+  if (v === 'aula') return viewLesson(id || '1-1');
+  if (v === 'teste') return viewTest(id || '1');
   return viewLib();
 }
 
@@ -1345,6 +1350,7 @@ function viewInsights() {
     <div class="ins2"><div class="tool"><h2>Mais tocadas</h2>${top.length ? `<ol class="rank">${top.map(([id, v]) => `<li><a href="#song-${id}">${esc(songById(id).title)}</a><span>${fmtMin(v.sec)} · ${v.n}×</span></li>`).join('')}</ol>` : '<p class="muted">Nada ainda.</p>'}</div>
       <div class="tool"><h2>Acordes que mais travam</h2><p class="muted">Os que você mais abre para ver o desenho ou troca. Toque para ouvir e treinar.</p>
         ${hard.length ? `<div class="alts">${hard.map(([c]) => { const p = P.parseChord(c); const v = p && P.voicings(p.root, p.key, p.bass)[0]; return `<div class="alt"><div class="an">${esc(c)}</div>${v ? P.diagram(v.f, c) + `<button class="btn sm" data-play="${v.f.join(',')}">${I('play')} Ouvir</button>` : '<div class="nod">sem desenho</div>'}</div>`; }).join('')}</div>` : '<p class="muted">Nada ainda.</p>'}</div></div>
+    ${(() => { const cs = courseStats(); return `<div class="tool cins"><h2>${I('curso')} Curso Método Palco</h2><div class="cprog"><i style="width:${cs.pct}%"></i></div><p>${cs.done} de ${cs.total} aulas concluídas${cs.avg != null ? ` · média nos testes <b>${cs.avg}%</b>` : ''}${cprog().tests.final ? ` · prova final <b>${cprog().tests.final.best}%</b>` : ''}</p><a class="btn acc" href="#curso">${I('next')} ${cs.done ? 'Continuar o curso' : 'Começar o curso'}</a></div>`; })()}
     ${SY.user ? '' : '<p class="muted center">Entre na sua conta em Ajustes para guardar este histórico na nuvem e ver o mesmo progresso em todos os aparelhos.</p>'}</section>`;
   main.onclick = e => { const b = e.target.closest('[data-play]'); if (b && location.hash === '#insights') strum(b.dataset.play.split(',').map(v => v === '' ? null : +v)); };
 }
@@ -1571,6 +1577,130 @@ function bindRec() {
   $('#recPrompt').addEventListener('click', e => { const l = e.target.closest('.ln'); if (!l) return; const ps = recPairs(); const p = ps.find(x => x.top === l || x.ly === l || x.ch === l); if (p) recAlign(p, true); });
   window.addEventListener('resize', () => { if (RC.open) recLayout(); });
 }
+/* ================= Curso Método Palco ================= */
+const CR = () => window.COURSE;
+function cprog() { const s = S(); if (!s.course) s.course = { done: {}, tests: {}, ch: {} }; ['done', 'tests', 'ch'].forEach(k => { if (!s.course[k]) s.course[k] = {}; }); return s.course; }
+const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+function courseStats() {
+  const pr = cprog(), mods = CR().MODULES, total = mods.reduce((a, m) => a + m.lessons.length, 0);
+  const done = mods.reduce((a, m) => a + m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, 0);
+  const tests = Object.values(pr.tests).filter(t => t && t.best != null), avg = tests.length ? Math.round(tests.reduce((a, t) => a + t.best, 0) / tests.length) : null;
+  let next = null; for (const m of mods) { const i = m.lessons.findIndex((_, k) => !pr.done[m.id + '-' + (k + 1)]); if (i >= 0) { next = { m: m.id, l: i + 1 }; break; } if (!pr.tests[m.id]) { next = { m: m.id, test: true }; break; } }
+  return { total, done, avg, next, pct: Math.round(done / total * 100) };
+}
+function courseGo(dest) {
+  const [k, v] = dest.split(':');
+  if (k === 'tools' || k === 'config') return go(k, { anchor: v });
+  if (k === 'song') { if (songById(v)) location.hash = 'song-' + v; else toast('Essa música de exemplo não está mais na biblioteca. Use qualquer música sua.'); return; }
+  location.hash = k;
+}
+function viewCourse() {
+  const st = courseStats(), pr = cprog(), mods = CR().MODULES;
+  const nx = st.next;
+  main.innerHTML = `<section class="wrap narrow course">
+    <div class="chero"><p class="eyebrow">Curso grátis · ${mods.length} módulos · ${st.total} aulas curtas</p><h1>Método Palco</h1>
+      <p class="sub">Violão do jeito mais simples: acordes fáceis, ritmo com B e C, e trocas que tiram a dificuldade do caminho.</p>
+      <div class="cprog"><i style="width:${st.pct}%"></i></div>
+      <p class="muted">${st.done} de ${st.total} aulas${st.avg != null ? ` · média nos testes ${st.avg}%` : ''}</p>
+      ${nx ? `<button class="btn pri big" id="cGo">${I('play')} ${st.done ? 'Continuar' : 'Começar o curso'}</button>` : `<button class="btn pri big" id="cFinal">${I('spark')} Fazer a prova final</button>`}</div>
+    ${mods.map(m => { const ld = m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, t = pr.tests[m.id];
+      return `<div class="mod${ld === m.lessons.length && t ? ' ok' : ''}"><div class="mnum">${ld === m.lessons.length && t ? '✓' : m.id}</div><div class="grow"><h2>${esc(m.title)}</h2><p class="muted">${esc(m.short)}</p>
+        <div class="lessons">${m.lessons.map((l, i) => `<a class="lesson${pr.done[m.id + '-' + (i + 1)] ? ' done' : ''}" href="#aula-${m.id}-${i + 1}"><span class="ldot"></span>${esc(l.title)}</a>`).join('')}
+        <a class="lesson test" href="#teste-${m.id}"><span class="ldot"></span>Teste do módulo${t ? ` · melhor nota ${t.best}%` : ''}</a></div></div></div>`; }).join('')}
+    <div class="mod final"><div class="mnum">★</div><div class="grow"><h2>Prova final</h2><p class="muted">12 perguntas sorteadas de todos os módulos para medir sua evolução.${pr.tests.final ? ` Melhor nota: ${pr.tests.final.best}%.` : ''}</p>
+      <a class="btn acc" href="#teste-final">${I('spark')} Fazer a prova final</a></div></div>
+    <details class="tool" id="g-dic"><summary><h2>${I('book')} Dicionário do Método Palco</h2></summary>
+      <dl class="gloss">${CR().GLOSSARY.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>
+  </section>`;
+  const g = $('#cGo'); if (g) g.onclick = () => { location.hash = nx.test ? 'teste-' + nx.m : 'aula-' + nx.m + '-' + nx.l; };
+  const f = $('#cFinal'); if (f) f.onclick = () => { location.hash = 'teste-final'; };
+}
+function blockHtml(b, bi) {
+  const t = b[0];
+  if (t === 'p') return `<p class="lp">${md(b[1])}</p>`;
+  if (t === 'tip') return `<div class="ltip">${I('spark')}<p>${md(b[1])}</p></div>`;
+  if (t === 'do') return `<ol class="ldo">${b[1].map(x => `<li>${md(x)}</li>`).join('')}</ol>`;
+  if (t === 'chords') return `<div class="alts lch">${b[1].map(n => { const p = P.parseChord(n), v = p && P.voicings(p.root, p.key, p.bass)[0];
+    return `<div class="alt"><div class="an">${esc(n)}</div>${v ? P.diagram(v.f, n) + `<button class="btn sm" data-play="${v.f.join(',')}">${I('play')} Ouvir</button>` : ''}</div>`; }).join('')}</div>${b[2] ? `<p class="lcap">${md(b[2])}</p>` : ''}`;
+  if (t === 'beat') return `<div class="lbeat"><div class="beatrow">${b[1].split(/\s+/).map((x, i) => `<span class="bk ${x === 'B' ? 'dn' : x === 'C' ? 'up' : 'rest'}"><b>${x === 'B' ? '↓' : x === 'C' ? '↑' : '·'}</b><small>${x === '-' ? 'pausa' : x}</small></span>`).join('')}</div>
+    <div class="row between"><p class="lcap">${md(b[2] || '')}</p><button class="btn sm" data-beat="${esc(b[1])}">${I('play')} Ouvir batida</button></div></div>`;
+  if (t === 'swap') return `<div class="lswap">${b[1].map(([a, c, why]) => { const pa = P.parseChord(a), pc = P.parseChord(c), va = pa && P.voicings(pa.root, pa.key, pa.bass)[0], vc = pc && P.voicings(pc.root, pc.key, pc.bass)[0];
+    return `<div class="sw"><button class="swc hard" ${va ? `data-play="${va.f.join(',')}"` : 'disabled'}>${esc(a)}</button><span class="swa">→</span><button class="swc easy" ${vc ? `data-play="${vc.f.join(',')}"` : 'disabled'}>${esc(c)}</button><span class="muted">${esc(why)}</span></div>`; }).join('')}<p class="lcap">Toque nos acordes para ouvir e comparar.</p></div>`;
+  if (t === 'table') return `<table class="ltable"><thead><tr>${b[1].map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(c => `<td>${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  if (t === 'go') return `<button class="btn acc lgo" data-go="${esc(b[2])}">${I('next')} ${esc(b[1])}</button>`;
+  if (t === 'challenge') { const key = b[1] + '-' + b[2], best = cprog().ch[key];
+    return `<div class="lchal" data-ch="${bi}"><div class="row between"><div><b>Desafio de troca</b><p class="muted">${esc(b[1])} ↔ ${esc(b[2])} em ${b[3]} segundos. A cada troca, toque em "Troquei!".</p></div><span class="chbest">${best ? 'Recorde: ' + best : 'Sem recorde'}</span></div>
+      <div class="chplay" hidden><div class="chtime">${b[3]}</div><button class="btn pri big chhit">Troquei! <b class="chn">0</b></button></div>
+      <button class="btn chstart">${I('play')} Começar desafio</button></div>`; }
+  return '';
+}
+function playBeat(pat) {
+  const v = P.voicings(4, 'm', null)[0].f, steps = pat.split(/\s+/); let i = 0;
+  const tick = () => { if (i >= steps.length * 2) return; const s = steps[i % steps.length]; i++;
+    if (s === 'B') strum(v); else if (s === 'C') { try { const ctx = ac(); let t = ctx.currentTime + 0.02; v.slice().reverse().forEach((x, k) => { if (x == null) return; pluck(TUNE[5 - k] + x, t, 0.14); t += 0.025; }); } catch (e) {} }
+    setTimeout(tick, 60000 / 80 / 2); };
+  tick();
+}
+function viewLesson(ref) {
+  const [mi, li] = ref.split('-').map(Number), m = CR().MODULES.find(x => x.id === mi), l = m && m.lessons[li - 1];
+  if (!l) return viewCourse();
+  const pr = cprog(), last = li === m.lessons.length;
+  main.innerHTML = `<section class="wrap narrow lessonv"><a class="back" href="#curso">${I('back')} Método Palco</a>
+    <p class="eyebrow">Módulo ${m.id} · ${esc(m.title)} · aula ${li} de ${m.lessons.length}</p><h1>${esc(l.title)}</h1>
+    <div class="lbody">${l.blocks.map(blockHtml).join('')}</div>
+    <div class="lnav">${li > 1 ? `<a class="btn" href="#aula-${mi}-${li - 1}">${I('back')} Aula anterior</a>` : '<span></span>'}
+      <button class="btn pri big" id="lDone">${pr.done[mi + '-' + li] ? '' : I('spark') + ' '}${last ? 'Concluir e fazer o teste' : 'Concluir e seguir'}</button></div></section>`;
+  $('#lDone').onclick = () => { if (!pr.done[mi + '-' + li]) { pr.done[mi + '-' + li] = Date.now(); logEv('lesson', null, { m: mi, l: li }); save(); }
+    location.hash = last ? 'teste-' + mi : 'aula-' + mi + '-' + (li + 1); };
+  main.onclick = e => {
+    const pl = e.target.closest('[data-play]'); if (pl) return strum(pl.dataset.play.split(',').map(v => v === '' ? null : +v));
+    const bt = e.target.closest('[data-beat]'); if (bt) return playBeat(bt.dataset.beat);
+    const g = e.target.closest('[data-go]'); if (g) return courseGo(g.dataset.go);
+    const cs = e.target.closest('.chstart'); if (cs) return runChallenge(cs.closest('.lchal'), l.blocks[+cs.closest('.lchal').dataset.ch]);
+  };
+}
+function runChallenge(box, b) {
+  const play = $('.chplay', box), start = $('.chstart', box), time = $('.chtime', box), nEl = $('.chn', box), hit = $('.chhit', box);
+  let n = 0, left = b[3]; play.hidden = false; start.hidden = true; nEl.textContent = '0'; time.textContent = left;
+  hit.onclick = () => { n++; nEl.textContent = n; };
+  const iv = setInterval(() => { left--; time.textContent = left; if (left <= 0) { clearInterval(iv); hit.onclick = null; play.hidden = true; start.hidden = false; start.innerHTML = I('redo') + ' Tentar de novo';
+    const key = b[1] + '-' + b[2], pr = cprog(), old = pr.ch[key] || 0;
+    if (n > old) { pr.ch[key] = n; save(); }
+    logEv('challenge', null, { k: key, n });
+    $('.chbest', box).textContent = 'Recorde: ' + Math.max(n, old);
+    toast(n > old ? `Novo recorde: ${n} trocas em ${b[3]}s!` : `${n} trocas. Seu recorde é ${old}.`); } }, 1000);
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function viewTest(ref) {
+  const final = ref === 'final', m = final ? null : CR().MODULES.find(x => x.id === +ref);
+  if (!final && !m) return viewCourse();
+  const qs = final ? shuffle(CR().MODULES.flatMap(x => x.test.map(q => Object.assign({ mod: x.id }, q)))).slice(0, 12) : m.test;
+  const ans = {};
+  main.innerHTML = `<section class="wrap narrow testv"><a class="back" href="#curso">${I('back')} Método Palco</a>
+    <p class="eyebrow">${final ? 'Prova final · ' + qs.length + ' perguntas de todos os módulos' : 'Módulo ' + m.id + ' · teste'}</p><h1>${final ? 'Prova final' : esc(m.title)}</h1>
+    <div id="qs">${qs.map((q, i) => `<div class="q" data-q="${i}"><p class="qq"><b>${i + 1}.</b> ${md(q.q)}</p><div class="qo">${q.o.map((o, k) => `<button class="opt2" data-k="${k}">${md(o)}</button>`).join('')}</div><p class="qe" hidden></p></div>`).join('')}</div>
+    <div id="res"></div>
+    <div class="lnav"><span></span><button class="btn pri big" id="tCheck">${I('spark')} Corrigir</button></div></section>`;
+  $('#qs').onclick = e => { const b = e.target.closest('.opt2'); if (!b || $('#qs').classList.contains('checked')) return; const q = b.closest('.q'); $$('.opt2', q).forEach(x => x.classList.toggle('sel', x === b)); ans[q.dataset.q] = +b.dataset.k; };
+  $('#tCheck').onclick = () => {
+    if (Object.keys(ans).length < qs.length && !confirm2) { confirm2 = true; return toast(`Faltam ${qs.length - Object.keys(ans).length} respostas. Toque em Corrigir de novo para ver assim mesmo.`); }
+    $('#qs').classList.add('checked'); let ok = 0;
+    qs.forEach((q, i) => { const box = $(`.q[data-q="${i}"]`), right = ans[i] === q.a; if (right) ok++;
+      $$('.opt2', box).forEach((b, k) => { b.classList.toggle('right', k === q.a); b.classList.toggle('wrong', k === ans[i] && !right); });
+      const ex = $('.qe', box); ex.hidden = false; ex.innerHTML = (right ? '✓ ' : '✗ ') + md(q.e); ex.classList.toggle('bad', !right); });
+    const pct = Math.round(ok / qs.length * 100), key = final ? 'final' : m.id, pr = cprog(), prev = pr.tests[key];
+    pr.tests[key] = { best: Math.max(pct, prev ? prev.best : 0), last: pct, at: Date.now(), n: (prev ? prev.n : 0) + 1 }; save();
+    logEv('test', null, { m: key, pct });
+    const msg = pct >= 80 ? 'Mandou bem! Pode seguir para o próximo módulo.' : pct >= 60 ? 'Quase lá. Revise as aulas e tente de novo.' : 'Vale rever as aulas deste módulo com calma e refazer.';
+    const nextM = !final && CR().MODULES.find(x => x.id === m.id + 1);
+    $('#res').innerHTML = `<div class="tres ${pct >= 80 ? 'good' : pct >= 60 ? 'mid' : 'low'}"><div class="tpct">${pct}%</div><div><b>${ok} de ${qs.length} certas</b><p>${msg}</p>${prev ? `<p class="muted">Antes: ${prev.last}% · melhor: ${Math.max(pct, prev.best)}%</p>` : ''}</div></div>`;
+    $('.lnav').innerHTML = `<button class="btn" id="tRedo">${I('redo')} Refazer</button>${nextM ? `<a class="btn pri big" href="#aula-${nextM.id}-1">${I('next')} Próximo módulo</a>` : `<a class="btn pri big" href="#curso">${I('next')} Voltar ao curso</a>`}`;
+    $('#tRedo').onclick = () => viewTest(ref);
+    $('#res').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  let confirm2 = false;
+}
+
 /* ================= Importação rápida pelo botão "Salvar cifra" (site) ================= */
 function addImported(r, ar, bc, url) {
   const pr = P.prepareImport(r.text, { title: r.title, artist: ar, key: r.key });
