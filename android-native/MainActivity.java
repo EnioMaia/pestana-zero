@@ -252,6 +252,23 @@ public class MainActivity extends BridgeActivity {
             if (e.getAction() == KeyEvent.ACTION_UP) { if (bwv.canGoBack()) bwv.goBack(); else hideBrowser(); }
             return true;
         }
+        // voltar do celular: volta a tela anterior do app; só sai (vai pro fundo) na Biblioteca
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                final WebView w = bridge != null ? bridge.getWebView() : null;
+                if (w == null) { moveTaskToBack(true); return true; }
+                w.evaluateJavascript("window.pzBack?pzBack():'none'", r -> {
+                    String v = r == null ? "" : r;
+                    if (v.contains("ok")) return;
+                    if (w.canGoBack()) { w.goBack(); return; }
+                    if (v.contains("exit")) { moveTaskToBack(true); return; }
+                    w.evaluateJavascript("(function(){var h=location.hash||'';if(h&&h!=='#lib'){location.replace('#lib');return 'ok'}return 'exit'})()", r2 -> {
+                        if (r2 == null || !r2.contains("ok")) moveTaskToBack(true);
+                    });
+                });
+            }
+            return true;
+        }
         String code = null;
         switch (e.getKeyCode()) {
             case KeyEvent.KEYCODE_VOLUME_UP: code = "AudioVolumeUp"; break;

@@ -154,6 +154,13 @@ function ovDismiss(name) {
   OV.splice(i, 1); return false;
 }
 window.addEventListener('popstate', () => { const o = OV.pop(); if (o) o.onClose(); });
+// botão voltar do Android (chamado pelo app nativo): fecha o que estiver aberto; senão o app volta a página
+window.pzBack = () => {
+  const lr = document.getElementById('learn');
+  if (lr && !lr.hidden) { LEARN = null; lr.hidden = true; try { nativeCapture(ST.open); } catch (e) {} return 'ok'; }
+  if (OV.length) { history.back(); return 'ok'; }
+  return 'nav';
+};
 
 /* ================= Menu completo ================= */
 let PEND = null;
