@@ -450,7 +450,7 @@ function accMark(i) {
   if (!ST.open && (r.top < 90 || r.bottom > vh - 260)) BAND.markEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (ST.open) { const sh = $('#stSheet'), sr = sh.getBoundingClientRect(); if (r.top < sr.top + 40 || r.bottom > sr.bottom - 220) sh.scrollTo({ top: sh.scrollTop + r.top - sr.top - sh.clientHeight * 0.3, behavior: 'smooth' }); }
 }
-async function accToggle() { BAND.playing || BAND.loading ? accStop() : accStart(); }
+async function accToggle() { if (BAND.playing || BAND.loading) return accStop(); try { ACC.unlock(ac()); } catch (e) {} accStart(); }
 async function accStart() {
   const s = BAND.s, a = accSet(s);
   BAND.seq = accSeq(accContainer(), a);
@@ -464,6 +464,7 @@ async function accStart() {
         beat: d => { const bs = $$('#accBeats i'); bs.forEach((x, j) => x.classList.toggle('on', j === d.beat)); const p = $('#accPart'); if (p) p.textContent = (d.fill ? 'Virada · ' : '') + 'Parte ' + d.var; $$('#accbar .acc-v').forEach(b => b.classList.toggle('on', b.dataset.acc === d.var)); },
         count: d => { const p = $('#accPart'); if (p) p.textContent = 'Contagem ' + Math.round(d.n); const bs = $$('#accBeats i'); bs.forEach(x => x.classList.remove('on')); },
         ending: () => { const p = $('#accPart'); if (p) p.textContent = 'Finalizando…'; },
+        stall: () => { toast('O som não começou. Toque em Parar e em Tocar de novo; no iPhone, confira o volume.'); },
         stop: () => { BAND.playing = false; BAND.cur = -1; accMark(-1); accRender(); }
       } });
     BAND.loading = false; BAND.playing = true; nativeCapture(true); accRender();

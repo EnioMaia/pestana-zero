@@ -328,6 +328,8 @@ function scheduleStep(t) {
 function emit(k, d) { const f = st.cb[k]; if (!f) return; const ms = Math.max(0, ((d.t || 0) - ctx.currentTime) * 1000); setTimeout(() => f(d), ms); }
 function tick() {
   if (st.ending === 2) return;
+  if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} if (!st.stall) st.stall = Date.now(); else if (Date.now() - st.stall > 1500 && !st.warned) { st.warned = 1; if (st.cb.stall) st.cb.stall(); } return; }
+  st.stall = 0;
   while (st.t < ctx.currentTime + 0.14) {
     if (st.step === 0 && st.pendingStyle) { st.style = st.pendingStyle; st.pendingStyle = null; }
     const sty = BY[st.style], steps = sty.steps || 16, beats = sty.beats || 4;
@@ -337,18 +339,31 @@ function tick() {
       if (st.autoFill && st.bar > st.startBar && st.endBar < 0 && st.fillBar < st.bar && (st.bar - st.startBar + 1) % st.autoFill === 0) st.fillBar = st.bar;
       if (st.fillBar === st.bar - 1 && st.bar - 1 >= st.startBar && !st.next) st.crashBar = st.bar;
     }
-    scheduleStep(st.t);
+    try { scheduleStep(st.t); } catch (e) { if (!st.errLogged) { st.errLogged = 1; console.error('banda', e); } }
     st.t += 60 / st.bpm * beats / steps;
     st.step++; if (st.step >= steps) { st.step = 0; st.bar++; }
     if (st.ending === 2) break;
   }
 }
+let unlockEl = null;
+function unlock(c) {
+  try { if (c.state !== 'running') c.resume(); } catch (e) {}
+  try { const b = c.createBuffer(1, 1, c.sampleRate), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) {}
+  // no iPhone, um <audio> tocando muda a sessão de áudio para "reprodução": o som sai mesmo com a chave de silencioso ligada
+  try {
+    if (!unlockEl) { unlockEl = document.createElement('audio'); unlockEl.setAttribute('playsinline', ''); unlockEl.loop = true; unlockEl.volume = 0.01;
+      const n = 4410, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      unlockEl.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })); }
+    const p = unlockEl.play(); if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+}
 async function start(o) {
-  const c = o.ctx; ensureCtx(c);
-  if (c.state === 'suspended') await c.resume();
+  const c = o.ctx; ensureCtx(c); unlock(c);
+  if (c.state !== 'running') { try { await Promise.race([c.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {} }
   stop(true);
   try { out.gain.cancelScheduledValues(c.currentTime); out.gain.setValueAtTime(OUTG, c.currentTime); } catch (e) {}
-  Object.assign(st, { style: o.style || st.style, bpm: o.bpm || st.bpm, seq: o.seq || [], cb: o.cb || {}, var: 'A', next: null, fillBar: -1, endBar: -1, crashBar: -1, ending: 0 });
+  Object.assign(st, { warned: 0, stall: 0, errLogged: 0, style: o.style || st.style, bpm: o.bpm || st.bpm, seq: o.seq || [], cb: o.cb || {}, var: 'A', next: null, fillBar: -1, endBar: -1, crashBar: -1, ending: 0 });
   if (o.count != null) st.count = o.count; if (o.autoFill != null) st.autoFill = o.autoFill; if (o.mix) setMix(o.mix); if (o.keysOn != null) st.keysOn = o.keysOn;
   st.total = st.seq.reduce((a, x) => a + x.beats, 0) || 4;
   await prepare(st.style, c, o.onProg);
@@ -357,6 +372,7 @@ async function start(o) {
   st.timer = setInterval(tick, 25); tick();
 }
 function stop(natural) {
+  try { unlockEl && unlockEl.pause(); } catch (e) {}
   if (st.timer) clearInterval(st.timer); st.timer = 0;
   const was = st.on; st.on = false; st.ending = 0;
   if (ctx && out && !natural) { out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(0, ctx.currentTime, 0.05); setTimeout(() => { if (!st.on && out) { out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setValueAtTime(OUTG, ctx.currentTime); } }, 450); }
@@ -370,5 +386,5 @@ function setBpm(b) { st.bpm = Math.max(40, Math.min(220, Math.round(b))); }
 async function setStyle(id) { if (!BY[id]) return; if (st.on) { await prepare(id, ctx); st.pendingStyle = id; } else st.style = id; }
 function setSeq(seq) { st.seq = seq || []; st.total = st.seq.reduce((a, x) => a + x.beats, 0) || 4; }
 
-root.ACC = { _out: () => post, _pre: () => out, _hit: (l, v) => hit(l, ctx.currentTime + 0.05, v || 1), _note: (i, m) => note(i, m, ctx.currentTime + 0.05, 1, 0.9), _bus: () => bus, STYLES: S, styleForGenre, start, stop, fill, variation, end, setBpm, setStyle, setMix, setSeq, prepare, state: st, ivs };
+root.ACC = { unlock, _out: () => post, _pre: () => out, _hit: (l, v) => hit(l, ctx.currentTime + 0.05, v || 1), _note: (i, m) => note(i, m, ctx.currentTime + 0.05, 1, 0.9), _bus: () => bus, STYLES: S, styleForGenre, start, stop, fill, variation, end, setBpm, setStyle, setMix, setSeq, prepare, state: st, ivs };
 })(typeof window !== 'undefined' ? window : this);
