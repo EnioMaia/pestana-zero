@@ -343,9 +343,17 @@ const HOME_TOOLS = [
 const HOME_DEF = ['tuner', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav'];
 const homeIds = () => { const l = (S().homeTools || HOME_DEF).filter(id => HOME_TOOLS.some(t => t.id === id)); return l.length ? l : HOME_DEF; };
 function hueOf(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
+const STYLE_IMG = new Set(['rock', 'mpb', 'sertanejo', 'gospel', 'forro', 'pagode', 'samba', 'pop', 'reggae', 'bossa-nova', 'axe', 'funk']);
+const styleSlug = g => norm(g || '').trim().replace(/\s+/g, '-');
+const styleImg = g => STYLE_IMG.has(styleSlug(g)) ? 'img/st-' + styleSlug(g) + '.webp' : '';
+function stylePoster(g) {
+  const n = D.songs.filter(s => s.genre === g).length, im = styleImg(g), h = hueOf(g);
+  return `<button class="hposter hstyle${n ? '' : ' empty'}" data-style="${esc(g)}" style="--h1:hsl(${h} 50% 18%);--h2:hsl(${(h + 50) % 360} 65% 40%)">${im ? `<img src="${im}" alt="" loading="lazy" decoding="async">` : `<span class="pini">${esc(g[0])}</span>`}<span class="pcap"><b>${esc(g)}</b><small>${n ? n + (n > 1 ? ' músicas' : ' música') : 'Nenhuma ainda'}</small></span></button>`;
+}
 function songPoster(s) {
   const h = hueOf(s.artist || s.title), ini = ((s.artist || s.title || '?').replace(/\(.*?\)/g, '').match(/[A-Za-zÀ-ÿ0-9]+/g) || ['?']).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-  return `<button class="hposter" data-song="${s.id}" style="--h1:hsl(${h} 55% 22%);--h2:hsl(${(h + 40) % 360} 70% 45%)"><span class="pini">${esc(ini)}</span>${s.fav ? `<span class="pfav">${I('heart')}</span>` : ''}<span class="pcap"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${s.key ? ' · ' + esc(s.key) : ''}</small></span></button>`;
+  const g = styleFor(s.artist, s.genre), im = styleImg(g);
+  return `<button class="hposter" data-song="${s.id}" style="--h1:hsl(${h} 55% 22%);--h2:hsl(${(h + 40) % 360} 70% 45%)">${im ? `<img src="${im}" alt="" loading="lazy" decoding="async"><span class="ptag">${esc(g)}</span>` : `<span class="pini">${esc(ini)}</span>`}${s.fav ? `<span class="pfav">${I('heart')}</span>` : ''}<span class="pcap"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${s.key ? ' · ' + esc(s.key) : ''}</small></span></button>`;
 }
 function homeRow(title, inner, extra = '') { return `<section class="hrow"><div class="hrhead"><h2>${title}</h2>${extra}</div><div class="hrail">${inner}</div></section>`; }
 function viewHome() {
@@ -362,11 +370,13 @@ function viewHome() {
     ${homeRow('Suas ferramentas', ids.map(id => { const t = HOME_TOOLS.find(x => x.id === id); return `<button class="hcard" data-t="${id}"><span class="hart">${art(id)}</span><span class="hcap"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></span></button>`; }).join('') + `<button class="hcard hadd" data-edit="1"><span class="hart">${I('edit')}</span><span class="hcap"><b>Personalizar</b><small>Escolher e ordenar</small></span></button>`, `<button class="hedit" data-edit="1">${I('edit')} Editar</button>`)}
     ${recent.length ? homeRow('Continue tocando', recent.map(songPoster).join(''), `<a class="hedit" href="#lib">Ver tudo ›</a>`) : ''}
     ${favs.length ? homeRow('Favoritas', favs.map(songPoster).join(''), `<button class="hedit" data-t="fav">Ver tudo ›</button>`) : ''}
+    ${homeRow('Estilos musicais', STYLES.map(stylePoster).join(''), `<button class="hedit" data-t="lib">Biblioteca ›</button>`)}
     ${homeRow('Método Palco · ' + cs.pct + '% concluído', mods.map(m => { const dn = m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, ok = dn === m.lessons.length; return `<button class="hcard hmod" data-mod="${m.id}"><span class="hart">${art('module')}<b class="mbig">${m.id}</b><i class="hbar" style="width:${Math.round(dn / m.lessons.length * 100)}%"></i></span><span class="hcap"><b>${esc(m.title)}</b><small>${ok ? '✓ concluído' : dn + ' de ' + m.lessons.length + ' aulas'}</small></span></button>`; }).join(''), `<a class="hedit" href="#curso">Ver curso ›</a>`)}
   </section>`;
   main.onclick = e => {
     const ed = e.target.closest('[data-edit]'); if (ed) return homeEdit();
     const t = e.target.closest('[data-t]'); if (t) { const tool = HOME_TOOLS.find(x => x.id === t.dataset.t); if (tool) tool.run(); return; }
+    const st = e.target.closest('[data-style]'); if (st) { const g = st.dataset.style; if (D.songs.some(x => x.genre === g)) location.hash = 'pasta-' + encodeURIComponent('genre:' + norm(g)); else { toast('Nenhuma música de ' + g + ' ainda. Busque no Cifra Club e importe.'); } return; }
     const so = e.target.closest('[data-song]'); if (so) { location.hash = 'song-' + so.dataset.song; return; }
     const mo = e.target.closest('[data-mod]'); if (mo) { const m = mods.find(x => x.id === +mo.dataset.mod), i = m.lessons.findIndex((_, k) => !pr.done[m.id + '-' + (k + 1)]); location.hash = i < 0 ? 'teste-' + m.id : 'aula-' + m.id + '-' + (i + 1); return; }
     const h = e.target.closest('[data-hero]'); if (h && last) { if (h.dataset.hero === 'open') location.hash = 'song-' + last.id; else HOME_TOOLS[1].run(); }
