@@ -1373,7 +1373,7 @@ function viewInsights() {
 }
 
 /* ================= Gravar vídeo cantando (teleprompter) ================= */
-const RC = { open: false, song: null, cam: null, mic: null, facing: 'user', raf: 0, mr: null, chunks: [], rec: false, t0: 0, scroll: false, pos: 0, last: 0, blob: null, mime: '', overlay: true };
+const RC = { open: false, song: null, cam: null, mic: null, facing: 'user', raf: 0, mr: null, chunks: [], rec: false, t0: 0, scroll: false, pos: 0, last: 0, blob: null, mime: '', overlay: false };
 const RW = 720, RH = 1280;
 function recMime() {
   const opts = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -1381,7 +1381,7 @@ function recMime() {
 }
 async function openRec(s) {
   if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Este aparelho não permite gravar vídeo pelo app');
-  RC.song = s; RC.open = true; RC.blob = null; RC.pos = 0; RC.scroll = false;
+  RC.song = s; RC.open = true; RC.blob = null; RC.pos = 0; RC.scroll = false; RC.overlay = false;
   ovOpen('rec', () => closeRec(true));
   const el = $('#rec'); el.hidden = false; document.body.classList.add('staged');
   $('#recDone').hidden = true; $('#recLive').hidden = false;
@@ -1717,7 +1717,7 @@ function bindRec() {
     if (k === 'opts') { const o = $('#recOpts'); o.hidden = !o.hidden; b.classList.toggle('on', !o.hidden); b.setAttribute('aria-expanded', String(!o.hidden)); return; }
     if (k === 'g-') recGain(-3); if (k === 'g+') recGain(3); if (k === 'gauto') recAutoToggle(); if (k === 'nr') recNRToggle();
     if (k === 'save') recSave();
-    if (k === 'again') { const v = $('#recVideo'); try { v.pause(); } catch (e) {} $('#recDone').hidden = true; $('#recLive').hidden = false; $('#recPrompt').scrollTop = 0; RC.pos = 0; RC.idx = null; recUpd(); recStartCam(); }
+    if (k === 'again') { RC.overlay = false; $('#recOv').classList.remove('on'); const v = $('#recVideo'); try { v.pause(); } catch (e) {} $('#recDone').hidden = true; $('#recLive').hidden = false; $('#recPrompt').scrollTop = 0; RC.pos = 0; RC.idx = null; recUpd(); recStartCam(); }
   });
   // tocar numa linha leva ela para a marca
   $('#recPrompt').addEventListener('click', e => { const l = e.target.closest('.ln'); if (!l) return; const ps = recPairs(); const p = ps.find(x => x.top === l || x.ly === l || x.ch === l); if (p) recAlign(p, true); });
