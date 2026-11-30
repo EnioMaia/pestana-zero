@@ -270,6 +270,7 @@ public class MainActivity extends BridgeActivity {
             }
             return;
         }
+        if ((Intent.ACTION_SEND.equals(intent.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) && readAudioShare(intent)) return;
         if (!Intent.ACTION_SEND.equals(intent.getAction())) return;
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
         if (text == null) { CharSequence cs = intent.getCharSequenceExtra(Intent.EXTRA_TEXT); if (cs != null) text = cs.toString(); }
@@ -283,6 +284,52 @@ public class MainActivity extends BridgeActivity {
         if (bridge != null && bridge.getWebView() != null) {
             bridge.triggerWindowJSEvent("pzshare", o.toString());
         }
+    }
+
+    /* Áudio ou vídeo compartilhado de outro app: copia para o cache e entrega ao app */
+    boolean readAudioShare(Intent intent) {
+        String type = intent.getType();
+        java.util.ArrayList<android.net.Uri> uris = new java.util.ArrayList<>();
+        try {
+            if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+                java.util.ArrayList<android.os.Parcelable> l = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (l != null) for (android.os.Parcelable x : l) if (x instanceof android.net.Uri) uris.add((android.net.Uri) x);
+            } else {
+                android.os.Parcelable x = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (x instanceof android.net.Uri) uris.add((android.net.Uri) x);
+            }
+        } catch (Exception e) { return false; }
+        if (uris.isEmpty()) return false;
+        if (type != null && !(type.startsWith("audio/") || type.startsWith("video/") || type.equals("application/ogg") || type.equals("*/*") || type.equals("application/octet-stream"))) return false;
+        intent.setAction(Intent.ACTION_MAIN);
+        final android.content.ContentResolver cr = getContentResolver();
+        new Thread(() -> {
+            com.getcapacitor.JSArray arr = new com.getcapacitor.JSArray();
+            java.io.File dir = new java.io.File(getCacheDir(), "pzshare"); dir.mkdirs();
+            java.io.File[] old = dir.listFiles(); if (old != null) for (java.io.File f : old) f.delete();
+            int i = 0;
+            for (android.net.Uri u : uris) {
+                try {
+                    String name = "audio" + i;
+                    try (android.database.Cursor c = cr.query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                        if (c != null && c.moveToFirst()) { String n = c.getString(0); if (n != null) name = n; }
+                    } catch (Exception ignored) {}
+                    String mt = cr.getType(u);
+                    java.io.File out = new java.io.File(dir, (i++) + "_" + name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                    try (java.io.InputStream in = cr.openInputStream(u); java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                        byte[] buf = new byte[65536]; int r; while ((r = in.read(buf)) > 0) os.write(buf, 0, r);
+                    }
+                    JSObject f = new JSObject(); f.put("path", out.getAbsolutePath()); f.put("name", name); f.put("type", mt == null ? "" : mt); f.put("size", out.length());
+                    arr.put(f);
+                } catch (Exception ignored) {}
+            }
+            JSObject o = new JSObject(); o.put("files", arr);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                pendingShare = o;
+                if (bridge != null && bridge.getWebView() != null) bridge.triggerWindowJSEvent("pzshare", o.toString());
+            });
+        }).start();
+        return true;
     }
 
     @Override

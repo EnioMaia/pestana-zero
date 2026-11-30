@@ -537,7 +537,7 @@ function mediaPick(s) {
   inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; await mediaSet(s, f); };
   inp.click();
 }
-async function mediaSet(s, f) {
+async function mediaSet(s, f, quiet) {
   if (f.size > 300 * 1024 * 1024) return toast('Arquivo grande demais (máximo 300 MB)');
   toast('Guardando o áudio…');
   try {
@@ -545,7 +545,7 @@ async function mediaSet(s, f) {
     await PZM.delPrefix(s.id + ':'); await PZM.put(s.id + ':orig', f);
     s.media = { name: f.name || 'Áudio', size: f.size, type: f.type, dur: Math.round(dur), at: Date.now(), stems: null }; save();
     toast('Áudio adicionado'); if (cur === s) mediaCard(s);
-    if (cur === s) sepChoose(s);
+    if (cur === s && !quiet) sepChoose(s);
   } catch (e) { toast('Não deu para guardar: ' + (e.message || 'sem espaço no aparelho')); }
 }
 /* Escolha: no aparelho ou na nuvem */
@@ -766,9 +766,10 @@ function faixaPick(cb) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*,video/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.mp4,.mov,.webm';
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) cb(f); }; inp.click();
 }
-async function faixaSet(s, f) { await mediaSet(s, f); if (s.media && !hasStems(s)) sepChoose(s, () => { if (location.hash === '#faixas') viewFaixas(); }); if (location.hash === '#faixas') viewFaixas(); }
-function faixaAdd() {
-  faixaPick(f => { const c0 = PZM.ytClean((f.name || '').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ')), m = D.songs.find(x => String(x.text || '').trim() && sameSong(x, c0.title, c0.artist));
+async function faixaSet(s, f) { await mediaSet(s, f, true); if (s.media && !hasStems(s)) sepChoose(s, () => { if (location.hash === '#faixas') viewFaixas(); }); if (location.hash === '#faixas') viewFaixas(); }
+function faixaAdd() { faixaPick(faixaRoute); }
+function faixaRoute(f) {
+  { const c0 = PZM.ytClean((f.name || '').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ')), m = D.songs.find(x => String(x.text || '').trim() && sameSong(x, c0.title, c0.artist));
   sheetMenu('Para qual música é este áudio?', [
     ...(m ? [['music', 'Juntar à cifra: ' + m.title + (m.artist ? ' — ' + m.artist : ''), () => faixaSet(m, f)]] : []),
     ['plus', 'Nova música: ' + (f.name || 'áudio').replace(/\.[^.]+$/, '').slice(0, 40), () => {
@@ -776,7 +777,30 @@ function faixaAdd() {
       const s = newSong({ title: c.title || 'Áudio', artist: c.artist || '', text: '', genre: '' }); D.songs.push(s); save(); faixaSet(s, f);
     }],
     ['lib', 'Escolher uma música da biblioteca', () => pickSong('Juntar o áudio a qual música?', 'Escolher', s => faixaSet(s, f))]
-  ]); });
+  ]); }
+}
+/* Áudios que chegam pelo Compartilhar do Android (um ou vários) */
+const fileTitle = f => PZM.ytClean((f.name || 'Áudio').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '));
+function audioTarget(f) {
+  const c = fileTitle(f);
+  const m = D.songs.find(x => String(x.text || '').trim() && sameSong(x, c.title, c.artist)) || D.songs.find(x => sameSong(x, c.title, c.artist));
+  if (m) return { s: m, isNew: false };
+  const s = newSong({ title: c.title || 'Áudio', artist: c.artist || '', text: '', genre: '' }); D.songs.push(s); save();
+  return { s, isNew: true };
+}
+async function sharedAudio(list) {
+  const conv = p => { const C = window.Capacitor; const u = 'file://' + p; return C && C.convertFileSrc ? C.convertFileSrc(u) : u; };
+  const files = [];
+  for (const it of list) { try { const r = await fetch(conv(it.path)); if (!r.ok) throw 0; const b = await r.blob(); files.push(new File([b], it.name || 'Áudio', { type: it.type || b.type || 'audio/mpeg' })); } catch (e) {} }
+  if (!files.length) return toast('Não consegui abrir o áudio compartilhado');
+  if (location.hash !== '#faixas') location.hash = 'faixas';
+  if (files.length === 1) { setTimeout(() => faixaRoute(files[0]), 500); return; }
+  const done = [];
+  for (const f of files) { const t = audioTarget(f); await mediaSet(t.s, f, true); if (t.s.media) done.push(t); }
+  if (location.hash === '#faixas') viewFaixas();
+  if (!done.length) return;
+  toast(done.length + ' áudios adicionados' + (done.some(t => !t.isNew) ? ' (juntos das cifras com o mesmo nome)' : ''));
+  setTimeout(() => sepChoose(done[0].s, async ok => { if (ok) { const how = done[0].s.media.how; for (const t of done.slice(1)) { if (!(await sepRun(t.s, how))) break; } toast('Áudios separados!'); } if (location.hash === '#faixas') viewFaixas(); }), 600);
 }
 
 /* ================= Início (estilo streaming) ================= */
@@ -2787,6 +2811,7 @@ bindRec();
 if (!handleShare()) route();
 /* APK: texto que chegou pelo "Compartilhar" do Android */
 function openShared(d) {
+  if (d && d.files && d.files.length) return sharedAudio(d.files);
   if (!d || !d.text) return;
   const text = String(d.text), ccLink = (text.match(/(https?:\/\/)?(www\.|m\.)?cifraclub\.com(\.br)?\/[^\s]+/i) || [])[0];
   const url = /^\s*https?:\/\/\S+\s*$/.test(text) || (ccLink && text.replace(ccLink, '').trim().length < 120);
