@@ -548,13 +548,12 @@ async function mediaSet(s, f, quiet) {
     if (cur === s && !quiet) sepChoose(s);
   } catch (e) { toast('Não deu para guardar: ' + (e.message || 'sem espaço no aparelho')); }
 }
-/* Escolha: no aparelho ou na nuvem */
+/* Separação no próprio aparelho */
 function sepChoose(s, cb) {
   const gpu = !!navigator.gpu, mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
   openPop(`<div class="pbox sepc" role="dialog" aria-modal="true" aria-label="Separar faixas"><h3>Separar voz e instrumentos</h3>
     <p class="muted sm">${esc(s.title)} · ${fmtT(s.media && s.media.dur)} min</p>
-    <button class="sepopt" data-sep="local"><b>${I('phone')} No aparelho · grátis</b><span>A IA roda aqui mesmo, sem enviar a música. Na primeira vez baixa o modelo (172 MB, uma vez só). ${gpu ? 'Seu aparelho tem aceleração gráfica: deve levar poucos minutos.' : mobile ? 'Neste aparelho pode levar bastante tempo: deixe carregando e com a tela ligada.' : 'Pode levar alguns minutos.'}</span></button>
-    <button class="sepopt" data-sep="cloud"><b>${I('globe')} Na nuvem · centavos por música</b><span>Bem mais rápido em qualquer aparelho. Envia o áudio para separar e apaga em seguida. Precisa estar logado e da nuvem configurada.</span></button>
+    <button class="sepopt" data-sep="local"><b>${I('spark')} Separar agora · grátis</b><span>A IA roda aqui mesmo, sem enviar a música. Na primeira vez baixa o modelo (172 MB, uma vez só). ${gpu ? 'Seu aparelho tem aceleração gráfica: deve levar poucos minutos.' : mobile ? 'Neste aparelho pode levar bastante tempo: deixe carregando e com a tela ligada.' : 'Pode levar alguns minutos.'}</span></button>
   </div>`, e => { const b = e.target.closest('[data-sep]'); if (e.target === $('#pop')) return closePop(); if (!b) return; closePop(); sepRun(s, b.dataset.sep).then(r => cb && cb(r)); });
 }
 let SEP = null;
@@ -703,8 +702,8 @@ async function setPrepare(l) {
   const need = rows.filter(r => r.orig && !r.ready);
   openPop(`<div class="pbox prep" role="dialog" aria-modal="true" aria-label="Preparar para o show"><h3>Preparar “${esc(l.name)}” para o show</h3>
     <ul class="preplist">${rows.map(r => `<li><span class="pst ${r.ready ? 'ok' : r.orig ? 'todo' : r.yt ? 'yt' : 'band'}">${r.ready ? '✓' : r.orig ? '✂' : r.yt ? '▶' : '♫'}</span><div class="grow"><b>${esc(r.s.title)}</b><small>${r.ready ? 'Faixas prontas · sem internet' : r.orig ? 'Áudio adicionado · falta separar' : r.yt ? 'Só vídeo do YouTube · precisa de internet' : 'Sem áudio · use a banda virtual'}</small></div>${!r.orig && !r.ready ? `<button class="btn sm" data-addau="${r.s.id}">${I('plus')} Áudio</button>` : ''}</li>`).join('')}</ul>
-    <p class="muted sm">${need.length ? need.length + ' música(s) para separar. Faça em casa, com internet e o aparelho carregando.' : 'Tudo que tem áudio já está pronto.'}</p>
-    <div class="row wrapr">${need.length ? `<button class="btn pri" data-prep="local">${I('phone')} Separar no aparelho</button><button class="btn" data-prep="cloud">${I('globe')} Separar na nuvem</button>` : ''}<button class="btn" data-prep="close">Fechar</button></div></div>`, async e => {
+    <p class="muted sm">${need.length ? need.length + ' música(s) para separar. Faça em casa, com o aparelho carregando e a tela ligada.' : 'Tudo que tem áudio já está pronto.'}</p>
+    <div class="row wrapr">${need.length ? `<button class="btn pri" data-prep="local">${I('spark')} Separar tudo</button>` : ''}<button class="btn" data-prep="close">Fechar</button></div></div>`, async e => {
     const b = e.target.closest('[data-prep],[data-addau]'); if (e.target === $('#pop')) return closePop(); if (!b) return;
     if (b.dataset.addau) { closePop(); const s = songById(b.dataset.addau); location.hash = 'song-' + s.id; setTimeout(() => mediaPick(s), 400); return; }
     const how = b.dataset.prep; closePop(); if (how === 'close') return;
