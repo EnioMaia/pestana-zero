@@ -330,8 +330,8 @@ function routeView() {
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'home') || ((v === 'song' || v === 'pasta' || v === 'favoritas') && a.dataset.nav === 'lib') || ((v === 'aula' || v === 'teste') && a.dataset.nav === 'curso') || (v === 'set' && a.dataset.nav === 'sets')));
   window.scrollTo(0, 0); main.onclick = null;
   if (typeof TU !== 'undefined' && TU.stream) tunerStop();
-  if (typeof BAND !== 'undefined' && BAND.open && !(v === 'song' && BAND.s && BAND.s.id === id)) accClose();
-  if (typeof FX !== 'undefined' && FX.open && !(v === 'song' && FX.s && FX.s.id === id)) fxClose();
+  if (typeof BAND !== 'undefined' && BAND.open && !(v === 'song' && BAND.s && BAND.s.id === id && !BAND.free) && !(v === 'banda' && BAND.free)) accClose();
+  if (typeof FX !== 'undefined' && FX.open && !(v === 'song' && FX.s && FX.s.id === id) && v !== 'faixas') fxClose();
   if (typeof M !== 'undefined' && M.timer && !ST.open) metroStop();
   if (v === 'song' && songById(id)) return viewSong(songById(id));
   if (v === 'edit' && songById(id)) return viewImport(null, songById(id));
@@ -345,6 +345,8 @@ function routeView() {
   if (v === 'curso') return viewCourse();
   if (v === 'home' || v === '') return viewHome();
   if (v === 'favoritas') return viewFav();
+  if (v === 'banda') return viewBand();
+  if (v === 'faixas') return viewFaixas();
   if (v === 'aula') return viewLesson(id || '1-1');
   if (v === 'teste') return viewTest(id || '1');
   return viewLib();
@@ -364,7 +366,7 @@ function fitSheet(el, base) {
 let fitT; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { const s = $('#sheet'); if (s) fitSheet(s, S().font); if (ST.open) fitSheet($('#stSheet'), Math.round(S().font * 1.25)); }, 150); });
 
 /* ================= Acompanhamento (banda que segue a cifra) ================= */
-const BAND = { s: null, open: false, playing: false, seq: [], els: [], cur: -1, loading: false, opts: false, taps: [] };
+const BAND = { free: false, s: null, open: false, playing: false, seq: [], els: [], cur: -1, loading: false, opts: false, taps: [] };
 const accSet = s => { s.acc = Object.assign({ style: ACC.styleForGenre(styleFor(s.artist, s.genre)), bpm: s.bpm || 0, dur: 'auto', autoFill: 8, count: true, keys: true }, s.acc || {}); if (!s.acc.bpm) s.acc.bpm = (ACC.STYLES.find(x => x.id === s.acc.style) || {}).bpm || 90; return s.acc; };
 const accStyle = id => ACC.STYLES.find(x => x.id === id) || ACC.STYLES[0];
 function accContainer() { return ST.open ? $('#stSheet') : $('#sheet'); }
@@ -400,8 +402,9 @@ function accEnsureBar() {
   });
   return bar;
 }
-function accOpen(s, autoplay) {
-  BAND.s = s; BAND.open = true; accSet(s);
+function accOpen(s, autoplay, free) {
+  if (BAND.open && BAND.s !== s) accStop();
+  BAND.free = !!free; BAND.s = s; BAND.open = true; accSet(s);
   const bar = accEnsureBar(); bar.hidden = false; document.body.classList.add('accopen');
   accRender();
   if (autoplay) accToggle();
@@ -417,9 +420,9 @@ function accRender() {
       <button class="acc-sty" data-acc="style"><span class="acc-th"${im ? ` style="background-image:url(${im})"` : ''}></span><span><small>Ritmo</small><b>${esc(sty.name)}</b></span>${I('down')}</button>
       <div class="acc-bpm"><button class="btn sq" data-acc="b-">−</button><span><b id="accBpm">${a.bpm}</b><small>BPM</small></span><button class="btn sq" data-acc="b+">+</button><button class="btn sm" data-acc="tap">Tap</button></div>
       <button class="ib" data-acc="opts" aria-label="Opções" aria-expanded="${BAND.opts}">${I('sliders')}</button>
-      <button class="ib" data-acc="close" aria-label="Fechar acompanhamento">${I('close')}</button>
+      ${BAND.free ? '' : `<button class="ib" data-acc="close" aria-label="Fechar acompanhamento">${I('close')}</button>`}
     </div>
-    <div class="acc-now"><div class="acc-ch"><b id="accCh">${esc(cur)}</b><span id="accNx">${nx ? '→ ' + esc(nx) : ''}</span></div>
+    <div class="acc-now"><div class="acc-ch">${BAND.free ? `<b id="accCh">${esc(sty.name)}</b><span id="accNx">só batida</span>` : `<b id="accCh">${esc(cur)}</b><span id="accNx">${nx ? '→ ' + esc(nx) : ''}</span>`}</div>
       <div class="acc-beats" id="accBeats">${'<i></i>'.repeat(sty.beats || 4)}</div><span class="acc-part" id="accPart">${BAND.playing ? 'Parte ' + st.var : BAND.loading ? 'Carregando sons…' : 'Pronto'}</span></div>
     <div class="acc-ctl">
       <button class="btn big ${BAND.playing ? 'danger' : 'pri'} acc-go" data-acc="go">${BAND.playing ? I('stop') + ' Parar' : I('play') + ' Tocar'}</button>
@@ -429,11 +432,11 @@ function accRender() {
       <button class="btn big acc-end" data-acc="end" ${BAND.playing ? '' : 'disabled'}>${I('flag')} Finalizar</button>
     </div>
     <div class="acc-opts" ${BAND.opts ? '' : 'hidden'}>
-      <label>Duração de cada acorde <select data-acco="dur"><option value="auto">Automático (pela cifra)</option><option value="half">Meio compasso</option><option value="one">1 compasso</option><option value="two">2 compassos</option></select></label>
+      ${BAND.free ? '' : `<label>Duração de cada acorde <select data-acco="dur"><option value="auto">Automático (pela cifra)</option><option value="half">Meio compasso</option><option value="one">1 compasso</option><option value="two">2 compassos</option></select></label>`}
       <label>Virada automática <select data-acco="autoFill"><option value="0">Desligada</option><option value="4">A cada 4 compassos</option><option value="8">A cada 8 compassos</option></select></label>
       <label class="chk"><input type="checkbox" data-acco="count" ${a.count ? 'checked' : ''}> Contagem antes de começar</label>
-      <label class="chk"><input type="checkbox" data-acco="keys" ${a.keys ? 'checked' : ''}> Teclado / sanfona / cordas</label>
-      <div class="acc-mix">${[['drums', 'Bateria'], ['bass', 'Baixo'], ['keys', 'Teclado']].map(([k, t]) => `<label>${t}<input type="range" min="0" max="1.2" step="0.05" value="${mix[k]}" data-mix="${k}"></label>`).join('')}</div>
+      ${BAND.free ? '' : `<label class="chk"><input type="checkbox" data-acco="keys" ${a.keys ? 'checked' : ''}> Teclado / sanfona / cordas</label>`}
+      <div class="acc-mix">${(BAND.free ? [['drums', 'Bateria']] : [['drums', 'Bateria'], ['bass', 'Baixo'], ['keys', 'Teclado']]).map(([k, t]) => `<label>${t}<input type="range" min="0" max="1.2" step="0.05" value="${mix[k]}" data-mix="${k}"></label>`).join('')}</div>
       <p class="muted sm">Sons: bateria VCSL (domínio público) · baixo e teclados FluidR3 (CC BY 3.0).</p>
     </div></div>`;
   $$('[data-acco]', bar).forEach(el => { if (el.tagName === 'SELECT') el.value = String(a[el.dataset.acco]); el.onchange = () => {
@@ -454,11 +457,11 @@ function accMark(i) {
 async function accToggle() { if (BAND.playing || BAND.loading) return accStop(); try { ACC.unlock(ac()); } catch (e) {} accStart(); }
 async function accStart() {
   const s = BAND.s, a = accSet(s);
-  BAND.seq = accSeq(accContainer(), a);
-  if (!BAND.seq.length) { toast('Essa cifra não tem acordes para acompanhar'); return; }
+  BAND.seq = BAND.free ? [] : accSeq(accContainer(), a);
+  if (!BAND.free && !BAND.seq.length) { toast('Essa cifra não tem acordes para acompanhar'); return; }
   BAND.loading = true; accRender();
   try {
-    await ACC.start({ ctx: ac(), style: a.style, bpm: a.bpm, seq: BAND.seq.map(x => ({ ch: x.ch, beats: x.beats })), count: a.count, autoFill: a.autoFill, keysOn: a.keys, mix: a.mix,
+    await ACC.start({ ctx: ac(), style: a.style, bpm: a.bpm, seq: BAND.seq.map(x => ({ ch: x.ch, beats: x.beats })), count: a.count, autoFill: a.autoFill, keysOn: BAND.free ? false : a.keys, mix: a.mix,
       onProg: p => { const e = $('#accPart'); if (e && BAND.loading) e.textContent = 'Carregando sons… ' + Math.round(p * 100) + '%'; },
       cb: {
         chord: d => { if (d.end) { accMark(-1); return; } BAND.cur = d.i; accMark(d.i); const c = $('#accCh'), n = $('#accNx'); if (c) c.textContent = P.chordName(d.ch); if (n) n.textContent = '→ ' + P.chordName(d.nx); },
@@ -494,7 +497,7 @@ function accPickStyle() {
     if (accStyle(old).bpm === a.bpm || !BAND.s.bpm) a.bpm = accStyle(id).bpm;
     save(true); ACC.setBpm(a.bpm);
     if (BAND.playing) { const p = $('#accPart'); if (p) p.textContent = 'Trocando ritmo…'; await ACC.setStyle(id); }
-    accRender();
+    accRender(); bandGridMark();
   });
 }
 
@@ -634,7 +637,7 @@ async function fxClick(e) {
   if (k === 'A') { st.a = st.a == null ? st.master.currentTime : null; if (st.a == null) st.b = null; toast(st.a == null ? 'Repetição desligada' : 'Início do trecho marcado. Toque em B no fim.'); return fxRender(); }
   if (k === 'B') { if (st.a == null) return toast('Marque o início com A'); st.b = st.b == null ? Math.max(st.a + 1, st.master.currentTime) : null; toast(st.b == null ? 'Repetição desligada' : 'Repetindo o trecho'); if (st.b != null) PZM.player.seek(st.a); return fxRender(); }
   if (k === 'sep') { fxClose(); return sepChoose(s); }
-  if (k === 'band') { fxClose(); return accOpen(s); }
+  if (k === 'band') { fxClose(); if (!$('#sheet') || cur !== s) { location.hash = 'song-' + s.id; setTimeout(() => accOpen(s), 400); return; } return accOpen(s); }
 }
 /* YouTube na música */
 async function ytShow(s) {
@@ -668,21 +671,21 @@ function ytAddToSet(l, info) {
   return { s, created, msg: (created ? '✓ Nova: ' : '✓ ') + s.title + (l ? ' → ' + l.name : '') };
 }
 let YTSET = null;
-async function ytSetFlow(l) {
-  if (!l) {
+async function ytSetFlow(l, free) {
+  if (!l && !free) {
     const names = D.setlists.map(x => x.name);
     const n = await modal({ title: 'Repertório pelo YouTube', body: names.length ? 'Digite o nome de um repertório existente ou de um novo.' : 'Dê um nome ao repertório (ex.: Festa sábado).', input: names[names.length - 1] || 'Festa', ok: 'Continuar' });
     if (!n) return; l = D.setlists.find(x => norm(x.name) === norm(n)); if (!l) { l = { id: uid(), name: n, items: [] }; D.setlists.push(l); save(); }
   }
   YTSET = l;
   const K = PzKeys();
-  if (K && K.openBrowser && isNative()) { K.openBrowser({ url: 'https://m.youtube.com/', mode: 'yt' }); return; }
-  const txt = await modal({ title: 'Adicionar do YouTube → ' + l.name, body: 'Cole um ou mais links de vídeos do YouTube, um por linha. O vídeo toca pelo player oficial (precisa de internet).', input: '', area: true, ok: 'Adicionar' });
+  if (K && K.openBrowser && isNative()) { BR.mode = 'yt'; K.openBrowser({ url: 'https://m.youtube.com/', mode: 'yt' }); return; }
+  const txt = await modal({ title: 'Adicionar do YouTube' + (l ? ' → ' + l.name : ''), body: 'Cole um ou mais links de vídeos do YouTube, um por linha. O vídeo toca pelo player oficial (precisa de internet).', input: '', area: true, ok: 'Adicionar' });
   if (!txt) return;
   const ids = [...new Set(String(txt).split(/\s+/).map(PZM.ytId).filter(Boolean))]; let n = 0;
   for (const vid of ids) { const j = await (async () => { try { const r = await fetch('https://noembed.com/embed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + vid)); return await r.json(); } catch (e) { return {}; } })(); ytAddToSet(l, { vid, title: j.title || '', channel: j.author_name || '' }); n++; }
-  toast(n ? n + (n === 1 ? ' vídeo adicionado' : ' vídeos adicionados') + ' a ' + l.name : 'Nenhum link válido');
-  location.hash = 'set-' + l.id; route();
+  toast(n ? n + (n === 1 ? ' vídeo adicionado' : ' vídeos adicionados') + (l ? ' a ' + l.name : '') : 'Nenhum link válido');
+  if (l) location.hash = 'set-' + l.id; else go('faixas');
 }
 function ytFromBrowser(d) {
   const K = PzKeys();
@@ -711,13 +714,76 @@ async function setPrepare(l) {
   });
 }
 
+/* ================= Acompanhamento livre (só a batida) ================= */
+const FREE_BAND = () => { const f = S().freeBand = S().freeBand || { id: '__free', title: 'Batida livre', artist: '', genre: '' }; if (!f.acc) f.acc = { style: 'pop', bpm: 0, dur: 'auto', autoFill: 8, count: true, keys: false, mix: { drums: 1, bass: 0, keys: 0 } }; return f; };
+function bandGridMark() { const a = BAND.free && BAND.s && BAND.s.acc; if (!a) return; $$('#bandGrid [data-bst]').forEach(b => b.classList.toggle('on', b.dataset.bst === a.style)); }
+function viewBand() {
+  const f = FREE_BAND(), a = accSet(f);
+  main.innerHTML = `<section class="wrap"><div class="head"><div><h1>Acompanhamento</h1><p class="muted">Só a batida, sem notas: escolha o ritmo, ajuste o andamento e toque junto. Use a Virada, a Parte A/B e o Finalizar na barra de baixo.</p></div>
+      <button class="btn" id="bandSong">${I('music')} Banda seguindo uma cifra</button></div>
+    <div class="accgrid bandgrid" id="bandGrid">${ACC.STYLES.map(x => { const im = styleImg(x.g[0] || x.name); return `<button class="accsc${x.id === a.style ? ' on' : ''}" data-bst="${x.id}"${im ? ` style="background-image:linear-gradient(transparent 30%,rgba(0,0,0,.75)),url(${im})"` : ''}><b>${esc(x.name)}</b><small>${x.bpm} BPM · ${(x.beats || 4) === 3 ? '3/4' : x.steps === 12 ? 'ternário' : '4/4'}</small></button>`; }).join('')}</div>
+  </section>`;
+  if (!(BAND.open && BAND.free)) accOpen(f, false, true); else accRender();
+  $('#bandSong').onclick = () => pickSong('Qual música a banda vai tocar?', 'Tocar', s => { accClose(); location.hash = 'song-' + s.id; setTimeout(() => accOpen(s, false), 350); });
+  $('#bandGrid').onclick = async e => {
+    const b = e.target.closest('[data-bst]'); if (!b) return;
+    const a = accSet(FREE_BAND()), id = b.dataset.bst, old = a.style; if (id === old) { if (!BAND.playing && !BAND.loading) accToggle(); return; }
+    if (accStyle(old).bpm === a.bpm) a.bpm = accStyle(id).bpm;
+    a.style = id; save(true); ACC.setBpm(a.bpm); bandGridMark();
+    if (BAND.playing) { const p = $('#accPart'); if (p) p.textContent = 'Trocando ritmo…'; await ACC.setStyle(id); }
+    accRender();
+  };
+}
+
+/* ================= Controlador de áudio (faixas de todas as músicas) ================= */
+async function viewFaixas() {
+  const list = D.songs.filter(s => s.media || s.yt).sort((a, b) => ((b.media && b.media.at) || b.added || 0) - ((a.media && a.media.at) || a.added || 0));
+  main.innerHTML = `<section class="wrap narrow"><div class="head"><div><h1>Controlador de áudio</h1><p class="muted">Coloque o áudio da música e a IA separa voz, bateria, baixo e instrumentos. Depois é só tirar o que quiser e tocar junto, sem internet.</p></div></div>
+    <div class="row wrapr fxtop"><button class="btn pri big" id="fxAdd">${I('plus')} Adicionar áudio</button><button class="btn big" id="fxYt">${I('play')} Do YouTube</button><button class="btn big" id="fxPrep" hidden>${I('spark')} Separar pendentes</button></div>
+    <div id="fxList"><p class="muted">Carregando…</p></div><p class="muted sm" id="fxUse"></p></section>`;
+  $('#fxAdd').onclick = () => faixaAdd();
+  $('#fxYt').onclick = () => ytSetFlow(null, true);
+  const rows = await Promise.all(list.map(async s => ({ s, loc: await mediaLocal(s) })));
+  if ((location.hash.slice(1) || '') !== 'faixas') return;
+  const need = rows.filter(r => r.loc.orig && !r.loc.stems);
+  const pb = $('#fxPrep'); pb.hidden = !need.length; pb.innerHTML = `${I('spark')} Separar pendentes (${need.length})`;
+  pb.onclick = () => sepChoose(need[0].s, async ok => { if (!ok) return viewFaixas(); const how = need[0].s.media.how; for (const r of need.slice(1)) { if (!(await sepRun(r.s, how))) break; } viewFaixas(); });
+  $('#fxList').innerHTML = rows.length ? `<ul class="fxlist">${rows.map(({ s, loc }) => {
+    const im = styleImg(styleFor(s.artist, s.genre));
+    const st = loc.stems ? ['ok', 'Faixas prontas · sem internet'] : loc.orig ? ['todo', 'Áudio original · falta separar'] : s.media ? ['warn', 'Áudio está em outro aparelho'] : ['yt', 'Só vídeo do YouTube'];
+    const act = loc.stems ? `<button class="btn sm pri" data-fa="open" data-id="${s.id}">${I('sliders')} Abrir</button>`
+      : loc.orig ? `<button class="btn sm pri" data-fa="sep" data-id="${s.id}">${I('spark')} Separar</button><button class="btn sm" data-fa="open" data-id="${s.id}" aria-label="Tocar original">${I('play')}</button>`
+      : `<button class="btn sm" data-fa="add" data-id="${s.id}">${I('plus')} Áudio</button>`;
+    return `<li><span class="pth${im ? '' : ' q'}"${im ? ` style="background-image:url(${im})"` : ''}>${im ? '' : '?'}</span><a class="grow" href="#song-${s.id}"><b>${esc(s.title)}</b><small><i class="pdot ${st[0]}"></i>${st[1]}${s.yt && s.media ? ' · YouTube' : ''}${s.media && s.media.dur ? ' · ' + fmtT(s.media.dur) : ''}</small></a>${act}</li>`;
+  }).join('')}</ul>` : `<div class="empty">${I('sliders')}<p>Nenhuma música com áudio ainda. Toque em <b>Adicionar áudio</b> e escolha um MP3, M4A, WAV ou vídeo do seu celular.</p></div>`;
+  $('#fxList').onclick = e => { const b = e.target.closest('[data-fa]'); if (!b) return; const s = songById(b.dataset.id), k = b.dataset.fa;
+    if (k === 'open') return fxOpen(s);
+    if (k === 'sep') return sepChoose(s, () => viewFaixas());
+    if (k === 'add') return faixaPick(f => faixaSet(s, f)); };
+  try { const u = await PZM.usage(); if (u && u.usage) $('#fxUse').textContent = 'Ocupando ' + (u.usage / 1048576).toFixed(0) + ' MB neste aparelho.'; } catch (e) {}
+}
+function faixaPick(cb) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*,video/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.mp4,.mov,.webm';
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) cb(f); }; inp.click();
+}
+async function faixaSet(s, f) { await mediaSet(s, f); if (s.media && !hasStems(s)) sepChoose(s, () => { if (location.hash === '#faixas') viewFaixas(); }); if (location.hash === '#faixas') viewFaixas(); }
+function faixaAdd() {
+  faixaPick(f => sheetMenu('Para qual música é este áudio?', [
+    ['plus', 'Nova música: ' + (f.name || 'áudio').replace(/\.[^.]+$/, '').slice(0, 40), () => {
+      const c = PZM.ytClean((f.name || 'Áudio').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '));
+      const s = newSong({ title: c.title || 'Áudio', artist: c.artist || '', text: '', genre: '' }); D.songs.push(s); save(); faixaSet(s, f);
+    }],
+    ['lib', 'Escolher uma música da biblioteca', () => pickSong('Juntar o áudio a qual música?', 'Escolher', s => faixaSet(s, f))]
+  ]));
+}
+
 /* ================= Início (estilo streaming) ================= */
 // Ilustrações dos cards: SVG com fundo em degradê e um desenho simples de cada ferramenta
 const ART_BG = {
   tuner: ['#0f3d3a', '#1f8a70'], metro: ['#3a1f5c', '#7b4bc4'], stage: ['#2a0f0a', '#ff7a3d'], record: ['#3d0f1c', '#e5383b'],
   browse: ['#0d2a4a', '#2e86de'], import: ['#1b3a24', '#4caf50'], course: ['#4a2c0a', '#f0a020'], insights: ['#0c2f3a', '#20b2c4'],
   sets: ['#2e1a0e', '#c06a2b'], fav: ['#3b0a26', '#e0457b'], dict: ['#1a1f3a', '#5c6bc0'], lib: ['#22160f', '#a0613a'],
-  rehearse: ['#2b2b0c', '#b8a21c'], config: ['#1d1d1f', '#5a5a62'], band: ['#2a0f2e', '#ff7a3d']
+  rehearse: ['#2b2b0c', '#b8a21c'], config: ['#1d1d1f', '#5a5a62'], band: ['#2a0f2e', '#ff7a3d'], faixas: ['#0b2233', '#7c4dff']
 };
 function artSvg(id) {
   const [a, b] = ART_BG[id] || ['#222', '#555'], W = 'rgba(255,255,255,.92)', S = 'rgba(255,255,255,.35)';
@@ -736,6 +802,7 @@ function artSvg(id) {
     lib: `<rect x="70" y="50" width="20" height="74" rx="3" fill="${S}"/><rect x="94" y="42" width="20" height="82" rx="3" fill="${W}"/><rect x="118" y="56" width="20" height="68" rx="3" fill="${S}"/><rect x="146" y="46" width="20" height="80" rx="3" fill="${W}" transform="rotate(12 156 86)"/>`,
     rehearse: `<rect x="104" y="40" width="32" height="56" rx="16" fill="none" stroke="${W}" stroke-width="5"/><path d="M90 80a30 30 0 0 0 60 0M120 110v14M104 124h32" fill="none" stroke="${W}" stroke-width="5" stroke-linecap="round"/><path d="M64 70v20M76 62v36M164 62v36M176 70v20" stroke="${S}" stroke-width="4" stroke-linecap="round"/>`,
     band: `<ellipse cx="120" cy="96" rx="40" ry="12" fill="none" stroke="${W}" stroke-width="5"/><path d="M80 96v22c0 7 18 12 40 12s40-5 40-12V96" fill="none" stroke="${W}" stroke-width="5"/><path d="M92 126l-8 14M148 126l8 14" stroke="${S}" stroke-width="4" stroke-linecap="round"/><path d="M104 60l20 30M142 56l-18 34" stroke="${W}" stroke-width="5" stroke-linecap="round"/><ellipse cx="176" cy="58" rx="22" ry="5" fill="${S}"/><path d="M176 63v60" stroke="${S}" stroke-width="3"/><path d="M58 52v24M66 46v36M74 56v16" stroke="${S}" stroke-width="4" stroke-linecap="round"/>`,
+    faixas: `${[[78, 70], [100, 50], [122, 82], [144, 60], [166, 74]].map(([x, y], i) => `<path d="M${x} 40v84" stroke="${S}" stroke-width="4" stroke-linecap="round"/><rect x="${x - 9}" y="${y}" width="18" height="12" rx="4" fill="${i === 1 ? '#ff7a3d' : W}"/>`).join('')}`,
     config: `<circle cx="120" cy="82" r="16" fill="none" stroke="${W}" stroke-width="5"/><path d="M120 46v12M120 106v12M84 82h12M144 82h12M95 57l8 8M137 99l8 8M95 107l8-8M137 65l8-8" stroke="${W}" stroke-width="5" stroke-linecap="round"/>`
   }[id] || '';
   return `<svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ag-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="ar-${id}" cx=".75" cy=".2" r=".8"><stop offset="0" stop-color="rgba(255,255,255,.22)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect width="240" height="150" fill="url(#ag-${id})"/><rect width="240" height="150" fill="url(#ar-${id})"/><circle cx="210" cy="140" r="70" fill="rgba(0,0,0,.12)"/>${g}</svg>`;
@@ -764,7 +831,8 @@ function pickSong(title, verb, cb) {
 const HOME_TOOLS = [
   { id: 'tuner', t: 'Afinador', d: 'Guiado, corda por corda', run: () => go('tools', { anchor: 't-tuner' }) },
   { id: 'stage', t: 'Modo palco', d: 'Rolagem e pedal', run: () => pickSong('Qual música vai tocar?', 'Tocar', s => { location.hash = 'song-' + s.id; setTimeout(() => openStage([s.id], 0), 250); }) },
-  { id: 'band', t: 'Acompanhamento', d: 'Banda que segue a cifra', run: () => pickSong('Qual música a banda vai tocar?', 'Tocar', s => { location.hash = 'song-' + s.id; setTimeout(() => accOpen(s, false), 350); }) },
+  { id: 'band', t: 'Acompanhamento', d: 'Batida por ritmos', run: () => go('banda') },
+  { id: 'faixas', t: 'Controlador de áudio', d: 'Tire a voz ou um instrumento', run: () => go('faixas') },
   { id: 'record', t: 'Gravar cantando', d: 'Vídeo com som de estúdio', run: () => pickSong('Qual música vai gravar?', 'Gravar', s => { location.hash = 'song-' + s.id; setTimeout(() => openRec(s), 250); }) },
   { id: 'browse', t: 'Buscar cifras', d: 'Navegar e importar', run: () => openCifraBrowser() },
   { id: 'course', t: 'Curso Método Palco', d: 'Aprenda do zero', run: () => { const n = courseStats().next; if (!n) return go('curso'); location.hash = n.test ? 'teste-' + n.m : 'aula-' + n.m + '-' + n.l; } },
@@ -778,8 +846,8 @@ const HOME_TOOLS = [
   { id: 'rehearse', t: 'Gravar ensaio', d: 'Ouça como ficou', run: () => go('tools', { anchor: 't-rec' }) },
   { id: 'config', t: 'Ajustes', d: 'Tema, pedal, conta', run: () => go('config') }
 ];
-const HOME_DEF = ['tuner', 'band', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav'];
-const homeIds = () => { if (S().homeTools && !S().homeBand) { S().homeTools = S().homeTools.filter(x => x !== 'band'); S().homeTools.splice(1, 0, 'band'); S().homeBand = 1; save(true); } const l = (S().homeTools || HOME_DEF).filter(id => HOME_TOOLS.some(t => t.id === id)); return l.length ? l : HOME_DEF; };
+const HOME_DEF = ['tuner', 'faixas', 'band', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav'];
+const homeIds = () => { if (S().homeTools && !S().homeFx) { S().homeTools = S().homeTools.filter(x => x !== 'faixas'); S().homeTools.splice(1, 0, 'faixas'); S().homeFx = 1; save(true); } if (S().homeTools && !S().homeBand) { S().homeTools = S().homeTools.filter(x => x !== 'band'); S().homeTools.splice(1, 0, 'band'); S().homeBand = 1; save(true); } const l = (S().homeTools || HOME_DEF).filter(id => HOME_TOOLS.some(t => t.id === id)); return l.length ? l : HOME_DEF; };
 function hueOf(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
 const STYLE_IMG = new Set(['rock', 'mpb', 'sertanejo', 'gospel', 'forro', 'pagode', 'samba', 'pop', 'reggae', 'bossa-nova', 'axe', 'funk', 'rap', 'romantico', 'infantil', 'folclore', 'instrumental', 'internacional']);
 const styleSlug = g => norm(canonStyle(g) || '').trim().replace(/\s+/g, '-');
@@ -2651,7 +2719,7 @@ function initBrowserBridge() {
   try {
     K.addListener('cifra', importFromBrowser);
     K.addListener('ytadd', ytFromBrowser);
-    K.addListener('browserClosed', () => { if (BR.count) toast(BR.count + (BR.count === 1 ? ' cifra importada' : ' cifras importadas')); BR.count = 0; if ((location.hash || '#lib') === '#lib') route(); else location.hash = 'lib'; });
+    K.addListener('browserClosed', () => { if (BR.mode === 'yt') { BR.mode = ''; return route(); } if (BR.count) toast(BR.count + (BR.count === 1 ? ' cifra importada' : ' cifras importadas')); BR.count = 0; if ((location.hash || '#lib') === '#lib') route(); else location.hash = 'lib'; });
   } catch (e) {}
 }
 
