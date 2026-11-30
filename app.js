@@ -320,6 +320,8 @@ function artSvg(id) {
   }[id] || '';
   return `<svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ag-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="ar-${id}" cx=".75" cy=".2" r=".8"><stop offset="0" stop-color="rgba(255,255,255,.22)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect width="240" height="150" fill="url(#ag-${id})"/><rect width="240" height="150" fill="url(#ar-${id})"/><circle cx="210" cy="140" r="70" fill="rgba(0,0,0,.12)"/>${g}</svg>`;
 }
+const ART_IMG = new Set(['tuner', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav', 'sets', 'insights', 'import', 'lib', 'rehearse', 'config', 'module']);
+const art = id => ART_IMG.has(id) ? `<img src="img/${id}.webp" alt="" loading="lazy" decoding="async">` : artSvg(id);
 const lastSong = () => D.songs.slice().sort((a, b) => (b.used || b.added || 0) - (a.used || a.added || 0))[0] || null;
 function withSong(fn) { const s = lastSong(); if (!s) { toast('Adicione uma cifra primeiro'); return go('import'); } fn(s); }
 const HOME_TOOLS = [
@@ -352,15 +354,15 @@ function viewHome() {
   const favs = D.songs.filter(s => s.fav).slice(0, 14);
   const mods = CR().MODULES, pr = cprog();
   const hero = last ? `<div class="hhero" style="--h1:hsl(${hueOf(last.artist || last.title)} 60% 18%);--h2:hsl(${(hueOf(last.artist || last.title) + 40) % 360} 70% 40%)">
-      <div class="hhart">${artSvg('stage').replace('xMidYMid slice', 'xMaxYMid meet')}</div>
+      <div class="hhart photo"><img src="img/hero.webp" alt=""></div>
       <div class="hhtxt"><span class="hkick">Continue tocando</span><h1>${esc(last.title)}</h1><p>${esc(last.artist || '')}${last.key ? ' · tom ' + esc(last.key) : ''}</p>
       <div class="row"><button class="btn pri big" data-hero="stage">${I('play')} Tocar no palco</button><button class="btn big ghostw" data-hero="open">Abrir cifra</button></div></div></div>`
-    : `<div class="hhero" style="--h1:#2a160c;--h2:#ff7a3d"><div class="hhart">${artSvg('browse').replace('xMidYMid slice', 'xMaxYMid meet')}</div><div class="hhtxt"><span class="hkick">Comece por aqui</span><h1>Traga suas cifras</h1><p>Importe do Cifra Club ou cole a letra com os acordes.</p><div class="row"><button class="btn pri big" data-t="browse">${I('globe')} Buscar cifras</button><button class="btn big ghostw" data-t="course">Fazer o curso</button></div></div></div>`;
+    : `<div class="hhero" style="--h1:#2a160c;--h2:#ff7a3d"><div class="hhart photo"><img src="img/hero-empty.webp" alt=""></div><div class="hhtxt"><span class="hkick">Comece por aqui</span><h1>Traga suas cifras</h1><p>Importe do Cifra Club ou cole a letra com os acordes.</p><div class="row"><button class="btn pri big" data-t="browse">${I('globe')} Buscar cifras</button><button class="btn big ghostw" data-t="course">Fazer o curso</button></div></div></div>`;
   main.innerHTML = `<section class="home">${hero}
-    ${homeRow('Suas ferramentas', ids.map(id => { const t = HOME_TOOLS.find(x => x.id === id); return `<button class="hcard" data-t="${id}"><span class="hart">${artSvg(id)}</span><span class="hcap"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></span></button>`; }).join('') + `<button class="hcard hadd" data-edit="1"><span class="hart">${I('edit')}</span><span class="hcap"><b>Personalizar</b><small>Escolher e ordenar</small></span></button>`, `<button class="hedit" data-edit="1">${I('edit')} Editar</button>`)}
+    ${homeRow('Suas ferramentas', ids.map(id => { const t = HOME_TOOLS.find(x => x.id === id); return `<button class="hcard" data-t="${id}"><span class="hart">${art(id)}</span><span class="hcap"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></span></button>`; }).join('') + `<button class="hcard hadd" data-edit="1"><span class="hart">${I('edit')}</span><span class="hcap"><b>Personalizar</b><small>Escolher e ordenar</small></span></button>`, `<button class="hedit" data-edit="1">${I('edit')} Editar</button>`)}
     ${recent.length ? homeRow('Continue tocando', recent.map(songPoster).join(''), `<a class="hedit" href="#lib">Ver tudo ›</a>`) : ''}
     ${favs.length ? homeRow('Favoritas', favs.map(songPoster).join(''), `<button class="hedit" data-t="fav">Ver tudo ›</button>`) : ''}
-    ${homeRow('Método Palco · ' + cs.pct + '% concluído', mods.map(m => { const dn = m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, ok = dn === m.lessons.length; return `<button class="hcard hmod" data-mod="${m.id}"><span class="hart">${artSvg('course')}<b class="mbig">${m.id}</b><i class="hbar" style="width:${Math.round(dn / m.lessons.length * 100)}%"></i></span><span class="hcap"><b>${esc(m.title)}</b><small>${ok ? '✓ concluído' : dn + ' de ' + m.lessons.length + ' aulas'}</small></span></button>`; }).join(''), `<a class="hedit" href="#curso">Ver curso ›</a>`)}
+    ${homeRow('Método Palco · ' + cs.pct + '% concluído', mods.map(m => { const dn = m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, ok = dn === m.lessons.length; return `<button class="hcard hmod" data-mod="${m.id}"><span class="hart">${art('module')}<b class="mbig">${m.id}</b><i class="hbar" style="width:${Math.round(dn / m.lessons.length * 100)}%"></i></span><span class="hcap"><b>${esc(m.title)}</b><small>${ok ? '✓ concluído' : dn + ' de ' + m.lessons.length + ' aulas'}</small></span></button>`; }).join(''), `<a class="hedit" href="#curso">Ver curso ›</a>`)}
   </section>`;
   main.onclick = e => {
     const ed = e.target.closest('[data-edit]'); if (ed) return homeEdit();
@@ -375,8 +377,8 @@ function homeEdit() {
   const draw = () => {
     const rest = HOME_TOOLS.filter(t => !sel.includes(t.id));
     openPop(`<div class="pbox hed" role="dialog" aria-modal="true" aria-label="Personalizar ferramentas"><h3>Suas ferramentas</h3><p class="muted sm">Toque para tirar ou pôr. Use as setas para mudar a ordem.</p>
-      <div class="hedl">${sel.map((id, i) => { const t = HOME_TOOLS.find(x => x.id === id); return `<div class="hedi on"><span class="hmini">${artSvg(id)}</span><b>${esc(t.t)}</b><button class="ib" data-up="${i}" aria-label="Subir" ${i ? '' : 'disabled'}>${I('up')}</button><button class="ib" data-dn="${i}" aria-label="Descer" ${i < sel.length - 1 ? '' : 'disabled'}>${I('down')}</button><button class="ib" data-rm="${id}" aria-label="Tirar">${I('close')}</button></div>`; }).join('')}</div>
-      ${rest.length ? `<h4>Adicionar</h4><div class="hedl">${rest.map(t => `<button class="hedi" data-add="${t.id}"><span class="hmini">${artSvg(t.id)}</span><b>${esc(t.t)}</b>${I('plus')}</button>`).join('')}</div>` : ''}
+      <div class="hedl">${sel.map((id, i) => { const t = HOME_TOOLS.find(x => x.id === id); return `<div class="hedi on"><span class="hmini">${art(id)}</span><b>${esc(t.t)}</b><button class="ib" data-up="${i}" aria-label="Subir" ${i ? '' : 'disabled'}>${I('up')}</button><button class="ib" data-dn="${i}" aria-label="Descer" ${i < sel.length - 1 ? '' : 'disabled'}>${I('down')}</button><button class="ib" data-rm="${id}" aria-label="Tirar">${I('close')}</button></div>`; }).join('')}</div>
+      ${rest.length ? `<h4>Adicionar</h4><div class="hedl">${rest.map(t => `<button class="hedi" data-add="${t.id}"><span class="hmini">${art(t.id)}</span><b>${esc(t.t)}</b>${I('plus')}</button>`).join('')}</div>` : ''}
       <div class="row between"><button class="btn ghost" data-def="1">Restaurar padrão</button><button class="btn pri" data-ok="1">Pronto</button></div></div>`, e => {
       const q = a => e.target.closest('[' + a + ']');
       if (e.target === $('#pop') || q('data-ok')) { S().homeTools = sel; save(); closePop(); return viewHome(); }
