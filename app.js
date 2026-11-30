@@ -246,7 +246,14 @@ function strum(fr) { try { const ctx = ac(); let t = ctx.currentTime + 0.03; fr.
 
 /* ================= Roteamento ================= */
 window.addEventListener('hashchange', route);
-function route() {
+const BANNERS = { lib: 'lib', curso: 'curso', sets: 'sets', insights: 'insights', tools: 'tools', config: 'config' };
+function route() { const r = routeView(); try { bannerize(); } catch (e) {} return r; }
+function bannerize() {
+  const v = (decodeURIComponent(location.hash.slice(1)).split(/-(.+)/)[0]) || 'home', b = BANNERS[v]; if (!b) return;
+  const el = main.querySelector('.chero') || main.querySelector('.head'); if (!el || el.classList.contains('bnr')) return;
+  el.classList.add('bnr'); el.style.setProperty('--bn', `url(img/bn-${b}.webp)`);
+}
+function routeView() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('quick:')) { try { return quickImport(JSON.parse(h.slice(6))); } catch (e) { return viewImport(); } }
   if (h.startsWith('import:')) {
@@ -343,7 +350,7 @@ const HOME_TOOLS = [
 const HOME_DEF = ['tuner', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav'];
 const homeIds = () => { const l = (S().homeTools || HOME_DEF).filter(id => HOME_TOOLS.some(t => t.id === id)); return l.length ? l : HOME_DEF; };
 function hueOf(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
-const STYLE_IMG = new Set(['rock', 'mpb', 'sertanejo', 'gospel', 'forro', 'pagode', 'samba', 'pop', 'reggae', 'bossa-nova', 'axe', 'funk']);
+const STYLE_IMG = new Set(['rock', 'mpb', 'sertanejo', 'gospel', 'forro', 'pagode', 'samba', 'pop', 'reggae', 'bossa-nova', 'axe', 'funk', 'rap', 'romantico', 'infantil', 'folclore', 'instrumental', 'internacional']);
 const styleSlug = g => norm(g || '').trim().replace(/\s+/g, '-');
 const styleImg = g => STYLE_IMG.has(styleSlug(g)) ? 'img/st-' + styleSlug(g) + '.webp' : '';
 function stylePoster(g) {
@@ -370,7 +377,7 @@ function viewHome() {
     ${homeRow('Suas ferramentas', ids.map(id => { const t = HOME_TOOLS.find(x => x.id === id); return `<button class="hcard" data-t="${id}"><span class="hart">${art(id)}</span><span class="hcap"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></span></button>`; }).join('') + `<button class="hcard hadd" data-edit="1"><span class="hart">${I('edit')}</span><span class="hcap"><b>Personalizar</b><small>Escolher e ordenar</small></span></button>`, `<button class="hedit" data-edit="1">${I('edit')} Editar</button>`)}
     ${recent.length ? homeRow('Continue tocando', recent.map(songPoster).join(''), `<a class="hedit" href="#lib">Ver tudo ›</a>`) : ''}
     ${favs.length ? homeRow('Favoritas', favs.map(songPoster).join(''), `<button class="hedit" data-t="fav">Ver tudo ›</button>`) : ''}
-    ${homeRow('Estilos musicais', STYLES.map(stylePoster).join(''), `<button class="hedit" data-t="lib">Biblioteca ›</button>`)}
+    ${homeRow('Estilos musicais', STYLES.slice().sort((a, b) => D.songs.filter(x => x.genre === b).length - D.songs.filter(x => x.genre === a).length).map(stylePoster).join(''), `<button class="hedit" data-t="lib">Biblioteca ›</button>`)}
     ${homeRow('Método Palco · ' + cs.pct + '% concluído', mods.map(m => { const dn = m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, ok = dn === m.lessons.length; return `<button class="hcard hmod" data-mod="${m.id}"><span class="hart">${art('module')}<b class="mbig">${m.id}</b><i class="hbar" style="width:${Math.round(dn / m.lessons.length * 100)}%"></i></span><span class="hcap"><b>${esc(m.title)}</b><small>${ok ? '✓ concluído' : dn + ' de ' + m.lessons.length + ' aulas'}</small></span></button>`; }).join(''), `<a class="hedit" href="#curso">Ver curso ›</a>`)}
   </section>`;
   main.onclick = e => {
