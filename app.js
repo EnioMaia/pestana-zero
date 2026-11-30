@@ -1399,32 +1399,133 @@ async function recStartCam() {
   try {
     RC.cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: RC.facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     RC.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } }, video: false });
-    recAudioChain();
+    await recAudioChain();
     const v = $('#recCam'); v.srcObject = RC.cam; await v.play();
     cancelAnimationFrame(RC.raf); RC.raf = requestAnimationFrame(recDraw);
   } catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Sem permissão para câmera ou microfone' : 'Não consegui abrir a câmera'); }
 }
 /* Tratamento do áudio: tira o grave de ruído, realça voz e violão, nivela, sobe o volume e segura os picos */
 const dbLin = db => Math.pow(10, db / 20);
-function recAudioChain() {
+/* Processadores de áudio (rodam fora da tela, amostra por amostra):
+   pzgate  – reduz o chiado/ruído de fundo nas pausas (expansor suave que aprende o ruído do ambiente)
+   pzlevel – volume automático + limitador com antecipação: o sinal nunca passa de -1 dB (nunca fica vermelho) */
+const PZ_WORKLET = `
+class PzGate extends AudioWorkletProcessor {
+  constructor(o) { super(); const p = (o && o.processorOptions) || {}; this.on = p.on !== false; this.env = 0; this.floor = 0.002; this.g = 1; this.hold = 0;
+    this.port.onmessage = e => { if (e.data && 'on' in e.data) this.on = e.data.on; }; }
+  process(ins, outs) {
+    const i = ins[0], o = outs[0]; if (!i || !i.length) return true;
+    const n = i[0].length, sr = sampleRate;
+    const aE = Math.exp(-1 / (0.004 * sr)), rE = Math.exp(-1 / (0.1 * sr)), fUp = Math.exp(-1 / (8 * sr));
+    const gA = Math.exp(-1 / (0.003 * sr)), gR = Math.exp(-1 / (0.2 * sr)), H = 0.15 * sr;
+    for (let k = 0; k < n; k++) {
+      let x = 0; for (let c = 0; c < i.length; c++) { const v = Math.abs(i[c][k]); if (v > x) x = v; }
+      this.env = x > this.env ? aE * this.env + (1 - aE) * x : rE * this.env + (1 - rE) * x;
+      if (this.env < this.floor) this.floor = 0.05 * this.env + 0.95 * this.floor; else this.floor = fUp * this.floor + (1 - fUp) * this.env;
+      if (this.floor < 0.0002) this.floor = 0.0002; if (this.floor > 0.004) this.floor = 0.004;
+      const th = this.floor * 3.5;
+      let tg = 1;
+      if (this.on && this.env < th) { const r = this.env / th; tg = Math.max(0.1, r * r * r); }
+      if (tg >= 1) this.hold = H; else if (this.hold > 0) { this.hold--; tg = 1; }
+      this.g = tg > this.g ? gA * this.g + (1 - gA) * tg : gR * this.g + (1 - gR) * tg;
+      for (let c = 0; c < o.length; c++) o[c][k] = (i[c] || i[0])[k] * this.g;
+    }
+    return true;
+  }
+}
+class PzLevel extends AudioWorkletProcessor {
+  constructor(o) { super(); const p = (o && o.processorOptions) || {};
+    this.auto = p.auto !== false; this.man = Math.pow(10, (p.gainDb || 0) / 20); this.ag = Math.pow(10, (p.startDb || 12) / 20);
+    this.la = Math.max(16, Math.round(0.005 * sampleRate)); this.buf = [new Float32Array(this.la), new Float32Array(this.la)]; this.w = 0;
+    this.lg = 1; this.pe = 0; this.ceil = 0.891; this.target = 0.6; this.tick = 0; this.red = 0;
+    this.port.onmessage = e => { const d = e.data || {}; if ('auto' in d) this.auto = d.auto; if ('gainDb' in d) this.man = Math.pow(10, d.gainDb / 20); };
+  }
+  process(ins, outs) {
+    const i = ins[0], o = outs[0]; if (!i || !i.length) return true;
+    const n = i[0].length, sr = sampleRate, la = this.la;
+    const peR = Math.exp(-1 / (0.35 * sr)), up = Math.pow(10, 2.5 / 20 / sr), down = Math.pow(10, -12 / 20 / sr);
+    const atk = Math.exp(-1 / (la / 3)), rel = Math.exp(-1 / (0.12 * sr));
+    for (let k = 0; k < n; k++) {
+      const a = i[0][k], b = (i[1] || i[0])[k], x = Math.max(Math.abs(a), Math.abs(b));
+      this.pe = x > this.pe ? x : this.pe * peR;
+      if (this.auto && this.pe > 0.003) {
+        let want = this.target / this.pe; if (want > 31.6) want = 31.6; if (want < 1) want = 1;
+        if (want < this.ag) this.ag = Math.max(want, this.ag * down); else this.ag = Math.min(want, this.ag * up);
+      }
+      const G = this.auto ? this.ag : this.man;
+      const ya = a * G, yb = b * G, yp = Math.max(Math.abs(ya), Math.abs(yb));
+      const need = yp > this.ceil ? this.ceil / yp : 1;
+      if (need < this.lg) this.lg = atk * this.lg + (1 - atk) * need; else this.lg = rel * this.lg + (1 - rel) * need;
+      const da = this.buf[0][this.w], db = this.buf[1][this.w];
+      this.buf[0][this.w] = ya; this.buf[1][this.w] = yb; this.w = (this.w + 1) % la;
+      let oa = da * this.lg, ob = db * this.lg; const c = this.ceil;
+      if (oa > c) oa = c; else if (oa < -c) oa = -c; if (ob > c) ob = c; else if (ob < -c) ob = -c;
+      o[0][k] = oa; if (o[1]) o[1][k] = ob;
+      if (this.lg < 0.98) this.red++;
+    }
+    if (++this.tick % 12 === 0) { this.port.postMessage({ g: 20 * Math.log10(this.auto ? this.ag : this.man), lim: this.red > 0 }); this.red = 0; }
+    return true;
+  }
+}
+registerProcessor('pzgate', PzGate);
+registerProcessor('pzlevel', PzLevel);`;
+let PZW = null;
+function pzWorklet(ctx) {
+  if (!ctx.audioWorklet) return Promise.reject(new Error('sem worklet'));
+  if (PZW && PZW.ctx === ctx) return PZW.p;
+  const url = URL.createObjectURL(new Blob([PZ_WORKLET], { type: 'application/javascript' }));
+  PZW = { ctx, p: ctx.audioWorklet.addModule(url) };
+  return PZW.p;
+}
+const recAuto = () => S().recAuto !== false;
+const recNR = () => S().recNR !== false;
+async function recAudioChain() {
   try { RC.audioNodes && RC.audioNodes.forEach(n => n.disconnect()); } catch (e) {}
+  RC.gainNode = RC.level = RC.gate = null;
   const ctx = ac(), src = ctx.createMediaStreamSource(RC.mic);
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 75; hp.Q.value = 0.7;
-  const mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 320; mud.Q.value = 1; mud.gain.value = -2.5;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80; hp.Q.value = 0.7;
+  const hum = ctx.createBiquadFilter(); hum.type = 'notch'; hum.frequency.value = 60; hum.Q.value = 12;
+  const mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 300; mud.Q.value = 1; mud.gain.value = -2.5;
   const pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 0.8; pres.gain.value = 2.5;
-  const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9000; air.gain.value = 2;
-  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -28; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.006; comp.release.value = 0.25;
-  const gain = ctx.createGain(); gain.gain.value = dbLin(S().recGainDb != null ? S().recGainDb : 14);
-  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -1.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+  const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9000; air.gain.value = 1.5;
+  const hiss = ctx.createBiquadFilter(); hiss.type = 'lowpass'; hiss.frequency.value = 15500; hiss.Q.value = 0.6;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -24; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.008; comp.release.value = 0.22;
   const an = ctx.createAnalyser(); an.fftSize = 2048;
   const dest = ctx.createMediaStreamDestination();
-  src.connect(hp); hp.connect(mud); mud.connect(pres); pres.connect(air); air.connect(comp); comp.connect(gain); gain.connect(lim); lim.connect(dest); lim.connect(an);
-  RC.audioNodes = [src, hp, mud, pres, air, comp, gain, lim]; RC.gainNode = gain; RC.an = an; RC.dest = dest; RC.abuf = new Float32Array(an.fftSize); RC.peak = 0;
+  src.connect(hp); hp.connect(hum); hum.connect(mud); mud.connect(pres); pres.connect(air); air.connect(hiss);
+  const nodes = [src, hp, hum, mud, pres, air, hiss, comp];
+  try {
+    await pzWorklet(ctx);
+    const gate = new AudioWorkletNode(ctx, 'pzgate', { outputChannelCount: [2], processorOptions: { on: recNR() } });
+    const level = new AudioWorkletNode(ctx, 'pzlevel', { outputChannelCount: [2], processorOptions: { auto: recAuto(), gainDb: S().recGainDb != null ? S().recGainDb : 14, startDb: S().recAutoDb != null ? S().recAutoDb : 12 } });
+    level.port.onmessage = e => { RC.autoDb = e.data.g; RC.limOn = e.data.lim; };
+    hiss.connect(gate); gate.connect(comp); comp.connect(level); level.connect(dest); level.connect(an);
+    nodes.push(gate, level); RC.gate = gate; RC.level = level;
+  } catch (e) {
+    // aparelho sem AudioWorklet: cadeia antiga com limitador
+    const gain = ctx.createGain(); gain.gain.value = dbLin(S().recGainDb != null ? S().recGainDb : 14);
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+    hiss.connect(comp); comp.connect(gain); gain.connect(lim); lim.connect(dest); lim.connect(an);
+    nodes.push(gain, lim); RC.gainNode = gain;
+  }
+  RC.audioNodes = nodes; RC.an = an; RC.dest = dest; RC.abuf = new Float32Array(an.fftSize); RC.peak = 0;
 }
 function recGain(d) {
-  const v = Math.max(0, Math.min(30, (S().recGainDb != null ? S().recGainDb : 14) + d)); S().recGainDb = v; save();
+  const v = Math.max(0, Math.min(30, (S().recGainDb != null ? S().recGainDb : Math.round(RC.autoDb != null ? RC.autoDb : 14)) + d));
+  S().recGainDb = v; S().recAuto = false; save();
+  if (RC.level) RC.level.port.postMessage({ auto: false, gainDb: v });
   if (RC.gainNode) RC.gainNode.gain.setTargetAtTime(dbLin(v), ac().currentTime, 0.05);
-  $('#recGainV').textContent = '+' + v + ' dB';
+  recUpd();
+}
+function recAutoToggle() {
+  S().recAuto = !recAuto(); save();
+  if (RC.level) RC.level.port.postMessage({ auto: recAuto(), gainDb: S().recGainDb != null ? S().recGainDb : 14 });
+  toast(recAuto() ? 'Volume automático: sobe o máximo sem estourar' : 'Volume manual'); recUpd();
+}
+function recNRToggle() {
+  S().recNR = !recNR(); save();
+  if (RC.gate) RC.gate.port.postMessage({ on: recNR() });
+  toast(recNR() ? 'Redução de ruído ligada' : 'Redução de ruído desligada'); recUpd();
 }
 function recStopStreams() {
   [RC.cam, RC.mic].forEach(st => { try { st && st.getTracks().forEach(t => t.stop()); } catch (e) {} });
@@ -1513,6 +1614,7 @@ function recDraw(ts) {
     RC.an.getFloatTimeDomainData(RC.abuf); let pk = 0; for (let i = 0; i < RC.abuf.length; i += 2) { const v = Math.abs(RC.abuf[i]); if (v > pk) pk = v; }
     RC.peak = Math.max(pk, RC.peak * 0.92);
     const m = $('#recMeter'); if (m) { m.style.width = Math.min(100, RC.peak * 100) + '%'; m.dataset.lv = RC.peak > 0.97 ? 'hot' : RC.peak > 0.35 ? 'ok' : 'low'; }
+    if (RC.level && recAuto() && (RC.lblT = (RC.lblT || 0) + 1) % 15 === 0) { recGainLabel(); if (RC.autoDb != null) S().recAutoDb = Math.round(RC.autoDb); }
   }
   if (RC.rec) { const t = Math.floor((Date.now() - RC.t0) / 1000); $('#recTime').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 }
@@ -1572,7 +1674,13 @@ function recUpd() {
   $('#recTime').hidden = !RC.rec;
   $('#recFlip').disabled = RC.rec;
   $('#recSpd').textContent = Math.round((RC.adj || 1) * 100) + '%' + (RC.song && RC.song.spl ? ' ✓' : '');
-  $('#recGainV').textContent = '+' + (S().recGainDb != null ? S().recGainDb : 14) + ' dB';
+  recGainLabel();
+  const nr = $('#recNR'); if (nr) nr.classList.toggle('on', recNR());
+}
+function recGainLabel() {
+  const el = $('#recGainV'); if (!el) return;
+  if (recAuto() && RC.level) { const d = Math.max(0, Math.round(RC.autoDb != null ? RC.autoDb : 0)); el.textContent = 'Auto +' + d; el.classList.add('auto'); }
+  else { el.textContent = '+' + (S().recGainDb != null ? S().recGainDb : 14) + ' dB'; el.classList.remove('auto'); }
 }
 function bindRec() {
   $('#rec').addEventListener('click', e => {
@@ -1586,7 +1694,7 @@ function bindRec() {
     if (k === 'share') { try { $('#recVideo').pause(); } catch (e) {} recShare(); }
     if (k === 'up') recStep(-1); if (k === 'down') recStep(1);
     if (k === 's-') { RC.adj = Math.max(0.3, (RC.adj || 1) / 1.1); recUpd(); } if (k === 's+') { RC.adj = Math.min(3, (RC.adj || 1) * 1.1); recUpd(); }
-    if (k === 'g-') recGain(-3); if (k === 'g+') recGain(3);
+    if (k === 'g-') recGain(-3); if (k === 'g+') recGain(3); if (k === 'gauto') recAutoToggle(); if (k === 'nr') recNRToggle();
     if (k === 'save') { if (RC.blob) { download(recName(), RC.blob, RC.blob.type); toast(isNative() ? 'Use Compartilhar para salvar no aparelho' : 'Vídeo baixado'); } }
     if (k === 'again') { const v = $('#recVideo'); try { v.pause(); } catch (e) {} $('#recDone').hidden = true; $('#recLive').hidden = false; $('#recPrompt').scrollTop = 0; RC.pos = 0; RC.idx = null; recUpd(); recStartCam(); }
   });

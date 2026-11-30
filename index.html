@@ -42,7 +42,7 @@
  --sh1:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.35);--sh2:0 1px 0 rgba(255,255,255,.04) inset,0 22px 50px rgba(0,0,0,.55);
  --glass:rgba(15,13,12,.78)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-[hidden]{display:none!important}.extcta{margin:0 0 18px;padding:16px;border-radius:14px;border:1px solid var(--acc);background:rgba(255,138,76,.07)}.extcta h3{display:flex;gap:8px;align-items:center;margin-top:0}.extcta ol{padding-left:20px;line-height:1.6}.extcta code{font-size:13px}.wbr{max-width:440px}.wbr .wfull{width:100%;justify-content:center;margin-top:10px}.wbr .sm{font-size:13px;margin:6px 0 0}.wsteps{margin-top:16px;padding:14px;border-radius:14px;background:var(--card2,rgba(255,255,255,.04));border:1px solid var(--line)}.wsteps ol{margin:8px 0 12px;padding-left:20px;line-height:1.5}.wsteps li{margin:4px 0}.wsteps .row{display:flex;gap:8px;flex-wrap:wrap}.wsteps .row .btn{flex:1;justify-content:center}
+[hidden]{display:none!important}.rauto{background:none;border:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:0 4px;min-width:64px}.rauto.auto{color:var(--acc)}.extcta{margin:0 0 18px;padding:16px;border-radius:14px;border:1px solid var(--acc);background:rgba(255,138,76,.07)}.extcta h3{display:flex;gap:8px;align-items:center;margin-top:0}.extcta ol{padding-left:20px;line-height:1.6}.extcta code{font-size:13px}.wbr{max-width:440px}.wbr .wfull{width:100%;justify-content:center;margin-top:10px}.wbr .sm{font-size:13px;margin:6px 0 0}.wsteps{margin-top:16px;padding:14px;border-radius:14px;background:var(--card2,rgba(255,255,255,.04));border:1px solid var(--line)}.wsteps ol{margin:8px 0 12px;padding-left:20px;line-height:1.5}.wsteps li{margin:4px 0}.wsteps .row{display:flex;gap:8px;flex-wrap:wrap}.wsteps .row .btn{flex:1;justify-content:center}
 
 html{-webkit-text-size-adjust:100%;scroll-padding-top:80px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
@@ -410,7 +410,8 @@ body.staged{overflow:hidden}
       <button class="btn sm" data-r="scroll" id="recScroll">▶ Rolagem</button>
       <span class="rgrp"><button class="btn sq" data-r="up" aria-label="Linha anterior"><i data-ic="up"></i></button><button class="btn sq" data-r="down" aria-label="Próxima linha"><i data-ic="down"></i></button></span>
       <span class="rgrp"><span class="rlbl">Velocidade</span><button class="btn sq" data-r="s-">−</button><b id="recSpd" class="rval">100%</b><button class="btn sq" data-r="s+">+</button></span>
-      <span class="rgrp"><span class="rlbl">Volume</span><button class="btn sq" data-r="g-">−</button><b id="recGainV" class="rval">+14 dB</b><button class="btn sq" data-r="g+">+</button></span>
+      <span class="rgrp"><span class="rlbl">Volume</span><button class="btn sq" data-r="g-">−</button><button id="recGainV" class="rval rauto" data-r="gauto" title="Tocar alterna automático/manual">Auto</button><button class="btn sq" data-r="g+">+</button></span>
+      <button class="btn sm on" data-r="nr" id="recNR" title="Reduz ruído de fundo nas pausas">Sem ruído</button>
       <span class="rmeter" aria-label="Nível do áudio"><i id="recMeter"></i></span>
       <button class="btn pri big" data-r="go" id="recGo">● Gravar</button>
     </div>
