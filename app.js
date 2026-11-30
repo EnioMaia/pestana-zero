@@ -200,8 +200,8 @@ const ICP = {
 };
 const I = (n, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 256 256" aria-hidden="true">' + (ICP[n] || '') + '</svg>';
 function paintIcons(root) { $$('i[data-ic]', root || document).forEach(el => { el.outerHTML = I(el.dataset.ic); }); }
-const NAV = [['home', 'Início'], ['lib', 'Biblioteca'], ['curso', 'Curso'], ['sets', 'Repertórios'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
-$('#navd').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-nav="${k}" title="${t}" aria-label="${t}">${I(k)}<span>${t}</span></a>`).join('');
+const NAV = [['home', 'Início'], ['lib', 'Biblioteca'], ['curso', 'Curso'], ['sets', 'Repertórios'], ['faixas', 'Áudios', 'sliders'], ['banda', 'Acompanhamento', 'band'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
+$('#navd').innerHTML = NAV.map(([k, t, ic]) => `<a href="#${k}" data-nav="${k}" title="${t}" aria-label="${t}">${I(ic || k)}<span>${t}</span></a>`).join('');
 paintIcons();
 
 /* ================= Telas por cima (botão voltar do celular fecha) ================= */
@@ -240,7 +240,7 @@ function applyPend() {
 const MENU = () => [
   ['Cifras', [['home', 'Início', 'home'], ['lib', 'Biblioteca', 'lib'], ['heart', 'Favoritas', 'favoritas'], ['globe', 'Navegar e importar cifras', 'browse'], ['plus', 'Nova cifra (colar)', 'import'], ['link', 'Importar do Cifra Club', 'import', { tab: 'cc' }], ['file', 'Importar arquivo ou backup', 'import', { tab: 'file' }]]],
   ['Aprender', [['curso', 'Curso Método Palco', 'curso'], ['book', 'Dicionário do método', 'curso', { anchor: 'g-dic' }]]],
-  ['Tocar', [['sets', 'Repertórios', 'sets'], ['insights', 'Sua evolução', 'insights']]],
+  ['Tocar', [['sliders', 'Controlador de áudio', 'faixas'], ['band', 'Acompanhamento (batida)', 'banda'], ['sets', 'Repertórios', 'sets'], ['insights', 'Sua evolução', 'insights']]],
   ['Ferramentas', [['metro', 'Metrônomo', 'tools', { anchor: 't-metro' }], ['tuner', 'Afinador', 'tools', { anchor: 't-tuner' }], ['book', 'Dicionário de acordes', 'tools', { anchor: 't-dict' }], ['mic', 'Gravar ensaio (áudio)', 'tools', { anchor: 't-rec' }]]],
   ['Conta e ajustes', [['user', SY && SY.user ? 'Sua conta' : 'Entrar e sincronizar', 'config', { anchor: 'c-acct' }], ['key', 'Pedal, teclado e controles', 'config', { anchor: 'c-keys' }], ['head', 'Fone Bluetooth', 'config', { anchor: 'c-fone' }], ['cam', 'Câmera e gestos', 'config', { anchor: 'c-cam' }], ['palette', 'Aparência', 'config', { anchor: 'c-look' }], ['box', 'Backup', 'config', { anchor: 'c-backup' }], ['phone', 'Instalar o app', 'config', { anchor: 'c-install' }]]]
 ];
