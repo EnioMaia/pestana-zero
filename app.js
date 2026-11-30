@@ -239,10 +239,11 @@ function strum(fr) { try { const ctx = ac(); let t = ctx.currentTime + 0.03; fr.
 window.addEventListener('hashchange', route);
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('quick:')) { try { return quickImport(JSON.parse(h.slice(6))); } catch (e) { return viewImport(); } }
   if (h.startsWith('import:')) {
     try {
       const d = JSON.parse(h.slice(7)); history.replaceState(null, '', '#import');
-      if (d.h && d.v !== 3) setTimeout(() => toast('Dica: arraste de novo o botão "Salvar cifra" (aba Do Cifra Club). A versão nova evita linhas quebradas no celular.'), 2500);
+      if (d.h && d.v !== 4) setTimeout(() => toast('Dica: arraste de novo o botão "Salvar cifra" (aba Do Cifra Club). A versão nova importa sem sair do Cifra Club.'), 2500);
       if (d.h) { const r = P.parseCifraClub(d.h) || {}; if (!r.text) toast('Não achei a cifra nessa página'); const ar = d.ar || r.artist; return viewImport({ title: r.title, artist: ar, key: r.key, text: r.text, genre: genreFrom(d.bc, ar, r.title) }); }
       if (!d.c) toast('A cifra veio vazia. Arraste de novo o botão "Salvar cifra" (aba Do Cifra Club): ele foi atualizado.');
       return viewImport({ title: d.t, artist: d.ar, key: d.k, text: d.c });
@@ -553,7 +554,7 @@ function chordPop(el, s, redraw) {
 /* ================= Importar / editar ================= */
 function viewImport(pre, edit) {
   const appUrl = location.href.split('#')[0].split('?')[0];
-  const bm = `javascript:(async()=>{const A=${JSON.stringify(appUrl)};const w=window.open('about:blank','_blank');let h='';try{const t=await (await fetch(location.href,{credentials:'include'})).text();const m=t.match(/<pre[\\s\\S]*?<\\/pre>/gi);if(m)h=m.sort((a,b)=>b.length-a.length)[0]}catch(e){}if(!h){const ps=[...document.querySelectorAll('pre')];if(!ps.length){if(w)w.close();alert('Abra a página de uma cifra primeiro.');return}h=ps.sort((a,b)=>b.textContent.length-a.textContent.length)[0].outerHTML}let ar='',bc=[];document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{const j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name;if(j.itemListElement)bc=j.itemListElement.map(i=>i.name||(i.item&&i.item.name)||'')}catch(e){}});const u=A+'#import:'+encodeURIComponent(JSON.stringify({v:3,ar,bc,h:'<title>'+document.title.replace(/</g,'')+'</title>'+h}));if(w)w.location.href=u;else location.href=u})()`;
+  const bm = `javascript:(async()=>{const A=${JSON.stringify(appUrl)};const w=window.open('about:blank','pzq','width=460,height=340');let t=document.getElementById('pzq');if(!t){t=document.createElement('div');t.id='pzq';t.style.cssText='position:fixed;z-index:2147483647;left:0;right:0;margin:0 auto;width:max-content;bottom:24px;background:#1b1410;color:#fff;font:600 15px system-ui,sans-serif;padding:13px 20px;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.45);border:1px solid #ff8a4c;max-width:90vw';document.body.appendChild(t)}t.textContent='Importando para o Palco Cifras…';if(!window.__pzL){window.__pzL=1;addEventListener('message',e=>{if(e.data&&e.data.pz){const x=document.getElementById('pzq');if(x){x.textContent=e.data.pz;clearTimeout(window.__pzT);window.__pzT=setTimeout(()=>x.remove(),3000)}}})}let h='';try{const r=await (await fetch(location.href,{credentials:'include'})).text();const m=r.match(/<pre[\\s\\S]*?<\\/pre>/gi);if(m)h=m.sort((a,b)=>b.length-a.length)[0]}catch(e){}if(!h){const ps=[...document.querySelectorAll('pre')];if(!ps.length){if(w)w.close();t.textContent='Abra a página de uma música primeiro';setTimeout(()=>t.remove(),2500);return}h=ps.sort((a,b)=>b.textContent.length-a.textContent.length)[0].outerHTML}let ar='',bc=[];document.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{const j=JSON.parse(s.textContent);if(j.byArtist&&j.byArtist.name)ar=j.byArtist.name;if(j.itemListElement)bc=j.itemListElement.map(i=>i.name||(i.item&&i.item.name)||'')}catch(e){}});const d=encodeURIComponent(JSON.stringify({v:4,ar,bc,url:location.href,h:'<title>'+document.title.replace(/</g,'')+'</title>'+h}));if(w)w.location.href=A+'#quick:'+d;else location.href=A+'#import:'+d})()`;
   const s = edit || {};
   const v = pre || {};
   main.innerHTML = `<section class="wrap narrow">
@@ -561,8 +562,8 @@ function viewImport(pre, edit) {
     ${edit ? '' : `<div class="tabs" role="tablist"><button class="on" data-tab="paste">Colar</button><button data-tab="cc">Do Cifra Club</button><button data-tab="file">Arquivo</button></div>
     <div class="tabp" id="tab-cc" hidden>
       ${isNative() ? `<div class="browsecta"><div><h3>Navegar e importar</h3><p class="muted">Abra o Cifra Club ou outro site de cifras aqui dentro. Em cada música, toque em <b>Importar esta cifra</b> e continue navegando.</p></div><button class="btn pri big" id="openBrowser">${I('globe')} Abrir navegador de cifras</button></div>` : ''}
-      <h3>No computador: botão "Salvar cifra"</h3>
-      <p>Arraste este botão para a barra de favoritos do navegador. Com uma cifra aberta no Cifra Club, clique nele: a música abre aqui já preenchida, é só salvar.</p>
+      <h3>No navegador: botão "Salvar cifra"</h3>
+      <p>Arraste este botão para a barra de favoritos. Depois é só navegar no Cifra Club e, em cada música, clicar em <b>Salvar cifra</b>: ela entra direto na sua biblioteca, aparece "✓ importada" na própria página e você continua navegando.</p>
       <p><a class="btn pri" id="bm" href="#" draggable="true">♪ Salvar cifra</a> <button class="btn" id="cpbm">Copiar código</button></p>
       <p class="muted">Se arrastar não funcionar: crie um favorito qualquer, edite e cole o código no lugar do endereço.</p>
       <h3>No Android: compartilhar</h3>
@@ -1570,6 +1571,44 @@ function bindRec() {
   $('#recPrompt').addEventListener('click', e => { const l = e.target.closest('.ln'); if (!l) return; const ps = recPairs(); const p = ps.find(x => x.top === l || x.ly === l || x.ch === l); if (p) recAlign(p, true); });
   window.addEventListener('resize', () => { if (RC.open) recLayout(); });
 }
+/* ================= Importação rápida pelo botão "Salvar cifra" (site) ================= */
+function addImported(r, ar, bc, url) {
+  const pr = P.prepareImport(r.text, { title: r.title, artist: ar, key: r.key });
+  const dup = D.songs.find(s => norm(s.title) === norm(pr.meta.title) && norm(s.artist) === norm(pr.meta.artist));
+  if (dup) return { ok: false, msg: 'Já está na biblioteca: ' + dup.title };
+  const genre = styleFor(ar, genreFrom(bc, ar, r.title));
+  const ns = newSong({ title: pr.meta.title || 'Sem título', artist: pr.meta.artist || '', key: pr.meta.key || '', text: pr.text, clean: !!S().cleanDefault, src: url || '', genre });
+  D.songs.push(ns); save();
+  return { ok: true, msg: '✓ ' + ns.title + ' importada' + (genre ? ' · ' + genre : ''), song: ns };
+}
+function quickImport(d) {
+  history.replaceState(null, '', location.pathname + '#lib');
+  document.body.classList.add('quick');
+  const r = d && d.h ? P.parseCifraClub(d.h) : null;
+  const res = r && r.text ? addImported(r, d.ar || r.artist, d.bc, d.url) : { ok: false, msg: 'Não achei a cifra nessa página' };
+  main.innerHTML = `<section class="quickbox"><img src="icon.svg" alt="" width="56" height="56"><h2>${esc(res.msg)}</h2>
+    <p class="muted">${res.ok ? 'Pode continuar navegando no site e importar a próxima.' : 'Abra a página de uma música e clique em Salvar cifra de novo.'} Esta janela fecha sozinha.</p>
+    <button class="btn" id="qClose">Fechar</button></section>`;
+  try { if (window.opener) window.opener.postMessage({ pz: res.msg }, '*'); } catch (e) {}
+  const finish = () => { try { window.close(); } catch (e) {} };
+  $('#qClose').onclick = finish;
+  if (res.ok && D.sync.wasIn) {
+    setTimeout(finish, 7000);
+    initAuth(true).then(() => new Promise(r2 => setTimeout(r2, 400))).then(() => Promise.resolve(syncNow())).finally(() => setTimeout(finish, 500));
+  } else setTimeout(finish, 1600);
+}
+// outra aba do app importou: atualiza esta
+window.addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue || document.body.classList.contains('quick')) return;
+  try {
+    const nd = JSON.parse(e.newValue); if (!nd || !Array.isArray(nd.songs)) return;
+    D = nd; D.settings = Object.assign({}, DEF_SET, D.settings || {}); D.settings.keys = Object.assign({}, DEF_KEYS, D.settings.keys || {});
+    if (!D.events) D.events = []; if (!D.sync) D.sync = { hashes: {} };
+    const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if (!typing && !OV.length && /^(#(lib|pasta|sets|insights).*)?$/.test(location.hash)) route();
+  } catch (x) {}
+});
+
 /* ================= Navegador de cifras (APK) ================= */
 const BR = { count: 0 };
 function openCifraBrowser(url) {
