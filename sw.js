@@ -1,6 +1,6 @@
 /* Palco Cifras — funciona sem internet depois da primeira abertura */
-const V = 'pz-v33';
-const SHELL = ['./', './index.html', './core.js', './course.js', './app.js', './manifest.webmanifest', './icon-192.png', './icon.svg', './icon-512.png', './img/wordmark-dark.png', './img/wordmark-light.png'];
+const V = 'pz-v34';
+const SHELL = ['./', './index.html', './core.js', './course.js', './accomp.js', './app.js', './manifest.webmanifest', './icon-192.png', './icon.svg', './icon-512.png', './img/wordmark-dark.png', './img/wordmark-light.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => !k.startsWith(V)).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

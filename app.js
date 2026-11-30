@@ -145,6 +145,12 @@ const songById = id => D.songs.find(s => s.id === id);
 /* ================= Ícones ================= */
 /* Ícones Phosphor (duotone, MIT) */
 const ICP = {
+  band: '<path d="M192,32H64a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H192a8,8,0,0,0,8-8V40A8,8,0,0,0,192,32ZM128,184a32,32,0,1,1,32-32A32,32,0,0,1,128,184Z" class="d"/><path d="M192,24H64A16,16,0,0,0,48,40V216a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V40A16,16,0,0,0,192,24Zm0,192H64V40H192ZM116,76a12,12,0,1,1,12,12A12,12,0,0,1,116,76Zm12,116a40,40,0,1,0-40-40A40,40,0,0,0,128,192Zm0-64a24,24,0,1,1-24,24A24,24,0,0,1,128,128Z"/>',
+  stop: '<path d="M208,56V200a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8H200A8,8,0,0,1,208,56Z" class="d"/><path d="M200,40H56A16,16,0,0,0,40,56V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,160H56V56H200V200Z"/>',
+  flag: '<path d="M224,56v60c-19.89,17.23-38.23,18.39-56,13.48v-60C185.76,74.39,204.11,73.23,224,56ZM104,102.52v-60C86.24,37.61,67.89,38.77,48,56v60c19.89-17.22,38.23-18.39,56-13.48v60c21.62,6,42.38,21,64,27v-60c-21.62-6-42.38-21-64-27Z" class="d"/><path d="M227.32,48.75A8,8,0,0,0,218.76,50c-28,24.22-51.72,12.48-79.21-1.13C111.07,34.76,78.78,18.79,42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,28.49,14.09,60.77,30.06,96.79-1.13a8,8,0,0,0,2.76-6V56A8,8,0,0,0,227.32,48.75ZM216,71.6v40.65c-14,11.06-27,13.22-40,10.88V79.34A60.05,60.05,0,0,0,216,71.6Zm-56,3.76v43c-6.66-2.67-13.43-6-20.45-9.48-8.82-4.37-18-8.91-27.55-12.18v-43c6.66,2.66,13.43,6,20.45,9.48C141.27,67.55,150.46,72.09,160,75.36ZM96,48.91V92.69a60.06,60.06,0,0,0-40,7.75V59.78C70,48.72,83,46.57,96,48.91ZM86.58,152A60.06,60.06,0,0,0,56,160.43V119.78c14-11.06,27-13.22,40-10.88v43.8A65.61,65.61,0,0,0,86.58,152ZM112,156.67v-43c6.66,2.66,13.43,6,20.45,9.48,8.82,4.37,18,8.9,27.55,12.17v43c-6.66-2.67-13.43-6-20.45-9.48C130.73,164.47,121.54,159.94,112,156.67Zm64,26.45v-43.8a65.61,65.61,0,0,0,9.42.72A60.11,60.11,0,0,0,216,131.57v40.68C202,183.31,189,185.46,176,183.12Z"/>',
+  bolt: '<path d="M96,240l16-80L48,136,160,16,144,96l64,24Z" class="d"/><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/>',
+  sliders: '<path d="M128,80a24,24,0,1,1-24-24A24,24,0,0,1,128,80Zm40,72a24,24,0,1,0,24,24A24,24,0,0,0,168,152Z" class="d"/><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"/>',
+  guitar: '<path d="M155.2,100.8c-23-23-55.57-27.63-72.8-10.4a34.21,34.21,0,0,0-7.61,11.66,16.23,16.23,0,0,1-14.72,10C48,112.44,37,116.61,28.8,124.8,7.6,146,13.33,186.12,41.6,214.4s68.39,34,89.6,12.8C139.39,219,143.56,208,144,195.93a16.23,16.23,0,0,1,10-14.72,34.21,34.21,0,0,0,11.66-7.61C182.83,156.37,178.17,123.78,155.2,100.8ZM112,168a24,24,0,1,1,24-24A24,24,0,0,1,112,168Z" class="d"/><path d="M249.66,46.34l-40-40a8,8,0,0,0-11.31,11.32L200.69,20,140.52,80.16C117.73,68.3,92.21,69.29,76.75,84.74a42.27,42.27,0,0,0-9.39,14.37A8.24,8.24,0,0,1,59.81,104c-14.59.49-27.26,5.72-36.65,15.11C11.08,131.22,6,148.6,8.74,168.07,11.4,186.7,21.07,205.15,36,220s33.34,24.56,52,27.22A71.13,71.13,0,0,0,98.1,248c15.32,0,28.83-5.23,38.76-15.16,9.39-9.39,14.62-22.06,15.11-36.65a8.24,8.24,0,0,1,4.92-7.55,42.12,42.12,0,0,0,14.37-9.39c15.45-15.46,16.44-41,4.58-63.77L236,55.31l2.34,2.34a8,8,0,1,0,11.32-11.31ZM160,167.93a26.12,26.12,0,0,1-8.95,5.83,24.24,24.24,0,0,0-15,21.89c-.36,10.46-4,19.41-10.43,25.88-8.44,8.43-21,11.95-35.36,9.89C75,229.25,59.73,221.19,47.27,208.73S26.75,181,24.58,165.81c-2-14.37,1.46-26.92,9.89-35.36C40.94,124,49.89,120.37,60.35,120h0a24.22,24.22,0,0,0,21.89-15,26.12,26.12,0,0,1,5.83-9c5.49-5.49,13-8.13,21.38-8.13a49.38,49.38,0,0,1,19.13,4.19L108.5,112.19a32,32,0,1,0,35.31,35.31l20.08-20.08C170.41,142.71,169.47,158.41,160,167.93Zm-10.4-61.48a72.9,72.9,0,0,1,5.93,6.75l-15.42,15.42a32.22,32.22,0,0,0-12.68-12.68l15.42-15.43A73,73,0,0,1,149.55,106.45ZM112,128a16,16,0,0,1,16,16h0a16,16,0,1,1-16-16Zm48.85-32.85a86.94,86.94,0,0,0-6.68-6L176,67.31,188.69,80l-21.83,21.82A86.94,86.94,0,0,0,160.86,95.14ZM200,68.68,187.32,56,212,31.31,224.69,44ZM93.66,194.33a8,8,0,0,1-11.31,11.32l-32-32a8,8,0,0,1,11.32-11.31Z"/>',
   lib: '<path d="M48,72h64V184H48ZM190.64,38.39a8,8,0,0,0-9.5-6.21l-46.81,10a8.07,8.07,0,0,0-6.15,9.57L139.79,107l62.46-13.42Z" class="d"/><path d="M231.65,194.55,198.46,36.75a16,16,0,0,0-19-12.39L132.65,34.42a16.08,16.08,0,0,0-12.3,19l33.19,157.8A16,16,0,0,0,169.16,224a16.25,16.25,0,0,0,3.38-.36l46.81-10.06A16.09,16.09,0,0,0,231.65,194.55ZM136,50.15c0-.06,0-.09,0-.09l46.8-10,3.33,15.87L139.33,66Zm6.62,31.47,46.82-10.05,3.34,15.9L146,97.53Zm6.64,31.57,46.82-10.06,13.3,63.24-46.82,10.06ZM216,197.94l-46.8,10-3.33-15.87L212.67,182,216,197.85C216,197.91,216,197.94,216,197.94ZM104,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32ZM56,48h48V64H56Zm0,32h48v96H56Zm48,128H56V192h48v16Z"/>',
   sets: '<path d="M200,192a24,24,0,1,1-24-24A24,24,0,0,1,200,192Z" class="d"/><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72H160a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm72,48H40a8,8,0,0,0,0,16h72a8,8,0,0,0,0-16Zm135.66-57.7a8,8,0,0,1-10,5.36L208,122.75V192a32.05,32.05,0,1,1-16-27.69V112a8,8,0,0,1,10.3-7.66l40,12A8,8,0,0,1,247.66,126.3ZM192,192a16,16,0,1,0-16,16A16,16,0,0,0,192,192Z"/>',
   insights: '<path d="M224,64V208H32V48H208A16,16,0,0,1,224,64Z" class="d"/><path d="M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V48a8,8,0,0,1,16,0V156.69l50.34-50.35a8,8,0,0,1,11.32,0L128,132.69,180.69,80H160a8,8,0,0,1,0-16h40a8,8,0,0,1,8,8v40a8,8,0,0,1-16,0V91.31l-58.34,58.35a8,8,0,0,1-11.32,0L96,123.31l-56,56V200H224A8,8,0,0,1,232,208Z"/>',
@@ -324,6 +330,7 @@ function routeView() {
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'home') || ((v === 'song' || v === 'pasta' || v === 'favoritas') && a.dataset.nav === 'lib') || ((v === 'aula' || v === 'teste') && a.dataset.nav === 'curso') || (v === 'set' && a.dataset.nav === 'sets')));
   window.scrollTo(0, 0); main.onclick = null;
   if (typeof TU !== 'undefined' && TU.stream) tunerStop();
+  if (typeof BAND !== 'undefined' && BAND.open && !(v === 'song' && BAND.s && BAND.s.id === id)) accClose();
   if (typeof M !== 'undefined' && M.timer && !ST.open) metroStop();
   if (v === 'song' && songById(id)) return viewSong(songById(id));
   if (v === 'edit' && songById(id)) return viewImport(null, songById(id));
@@ -355,13 +362,147 @@ function fitSheet(el, base) {
 
 let fitT; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { const s = $('#sheet'); if (s) fitSheet(s, S().font); if (ST.open) fitSheet($('#stSheet'), Math.round(S().font * 1.25)); }, 150); });
 
+/* ================= Acompanhamento (banda que segue a cifra) ================= */
+const BAND = { s: null, open: false, playing: false, seq: [], els: [], cur: -1, loading: false, opts: false, taps: [] };
+const accSet = s => { s.acc = Object.assign({ style: ACC.styleForGenre(styleFor(s.artist, s.genre)), bpm: s.bpm || 0, dur: 'auto', autoFill: 8, count: true, keys: true }, s.acc || {}); if (!s.acc.bpm) s.acc.bpm = (ACC.STYLES.find(x => x.id === s.acc.style) || {}).bpm || 90; return s.acc; };
+const accStyle = id => ACC.STYLES.find(x => x.id === id) || ACC.STYLES[0];
+function accContainer() { return ST.open ? $('#stSheet') : $('#sheet'); }
+/* Lê os acordes da cifra na ordem e calcula quanto cada um dura */
+function accSeq(cont, a) {
+  const sty = accStyle(a.style), beats = sty.beats || 4, out = [];
+  if (!cont) return out;
+  const lines = $$('.ln.cl', cont);
+  lines.forEach(line => {
+    const chs = $$('b.ch', line); if (!chs.length) return;
+    const parsed = chs.map(el => ({ el, ch: P.parseChord(el.dataset.real || el.textContent) })).filter(x => x.ch);
+    if (!parsed.length) return;
+    if (a.dur !== 'auto') { const bt = { half: beats / 2 >= 2 ? beats / 2 : beats, one: beats, two: beats * 2 }[a.dur] || beats; parsed.forEach(p => out.push({ ch: p.ch, el: p.el, beats: bt })); return; }
+    // automático: cada linha da cifra = 2 compassos; o acorde dura até o próximo, pela posição na linha
+    const unit = beats === 3 ? 3 : 2, slots = Math.max(2 * beats / unit, parsed.length);
+    const nx = line.nextElementSibling, w = Math.max(line.scrollWidth, nx && nx.classList.contains('ly') ? nx.scrollWidth : 0, 1);
+    const lx = line.getBoundingClientRect().left;
+    let st = parsed.map(p => Math.round((p.el.getBoundingClientRect().left - lx) / w * slots));
+    st[0] = 0; for (let i = 1; i < st.length; i++) st[i] = Math.max(st[i], st[i - 1] + 1);
+    const total = Math.max(slots, st[st.length - 1] + 1);
+    parsed.forEach((p, i) => out.push({ ch: p.ch, el: p.el, beats: ((i + 1 < st.length ? st[i + 1] : total) - st[i]) * unit }));
+  });
+  return out;
+}
+function accEnsureBar() {
+  let bar = $('#accbar'); if (bar) return bar;
+  bar = document.createElement('div'); bar.id = 'accbar'; bar.className = 'accbar'; bar.hidden = true; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Acompanhamento');
+  document.body.appendChild(bar);
+  bar.addEventListener('click', accClick);
+  bar.addEventListener('input', e => {
+    const r = e.target.closest('[data-mix]'); if (!r) return;
+    const a = accSet(BAND.s); a.mix = Object.assign({ drums: 0.9, bass: 0.85, keys: 0.75 }, a.mix || {}); a.mix[r.dataset.mix] = +r.value; ACC.setMix(a.mix); save(true);
+  });
+  return bar;
+}
+function accOpen(s, autoplay) {
+  BAND.s = s; BAND.open = true; accSet(s);
+  const bar = accEnsureBar(); bar.hidden = false; document.body.classList.add('accopen');
+  accRender();
+  if (autoplay) accToggle();
+}
+function accClose() { accStop(); BAND.open = false; const b = $('#accbar'); if (b) b.hidden = true; document.body.classList.remove('accopen'); accMark(-1); }
+function accRender() {
+  const bar = $('#accbar'); if (!bar || !BAND.s) return;
+  const a = accSet(BAND.s), sty = accStyle(a.style), im = styleImg(sty.g[0] || sty.name), st = ACC.state;
+  const cur = BAND.cur >= 0 && BAND.seq[BAND.cur] ? P.chordName(BAND.seq[BAND.cur].ch) : '—', nx = BAND.cur >= 0 && BAND.seq.length ? P.chordName(BAND.seq[(BAND.cur + 1) % BAND.seq.length].ch) : '';
+  const mix = Object.assign({ drums: 0.9, bass: 0.85, keys: 0.75 }, a.mix || {});
+  bar.innerHTML = `<div class="acc-in">
+    <div class="acc-top">
+      <button class="acc-sty" data-acc="style"><span class="acc-th"${im ? ` style="background-image:url(${im})"` : ''}></span><span><small>Ritmo</small><b>${esc(sty.name)}</b></span>${I('down')}</button>
+      <div class="acc-bpm"><button class="btn sq" data-acc="b-">−</button><span><b id="accBpm">${a.bpm}</b><small>BPM</small></span><button class="btn sq" data-acc="b+">+</button><button class="btn sm" data-acc="tap">Tap</button></div>
+      <button class="ib" data-acc="opts" aria-label="Opções" aria-expanded="${BAND.opts}">${I('sliders')}</button>
+      <button class="ib" data-acc="close" aria-label="Fechar acompanhamento">${I('close')}</button>
+    </div>
+    <div class="acc-now"><div class="acc-ch"><b id="accCh">${esc(cur)}</b><span id="accNx">${nx ? '→ ' + esc(nx) : ''}</span></div>
+      <div class="acc-beats" id="accBeats">${'<i></i>'.repeat(sty.beats || 4)}</div><span class="acc-part" id="accPart">${BAND.playing ? 'Parte ' + st.var : BAND.loading ? 'Carregando sons…' : 'Pronto'}</span></div>
+    <div class="acc-ctl">
+      <button class="btn big ${BAND.playing ? 'danger' : 'pri'} acc-go" data-acc="go">${BAND.playing ? I('stop') + ' Parar' : I('play') + ' Tocar'}</button>
+      <button class="btn big acc-v${BAND.playing && st.var === 'A' ? ' on' : ''}" data-acc="A" ${BAND.playing ? '' : 'disabled'}>A</button>
+      <button class="btn big acc-v${BAND.playing && st.var === 'B' ? ' on' : ''}" data-acc="B" ${BAND.playing ? '' : 'disabled'}>B</button>
+      <button class="btn big" data-acc="fill" ${BAND.playing ? '' : 'disabled'}>${I('bolt')} Virada</button>
+      <button class="btn big acc-end" data-acc="end" ${BAND.playing ? '' : 'disabled'}>${I('flag')} Finalizar</button>
+    </div>
+    <div class="acc-opts" ${BAND.opts ? '' : 'hidden'}>
+      <label>Duração de cada acorde <select data-acco="dur"><option value="auto">Automático (pela cifra)</option><option value="half">Meio compasso</option><option value="one">1 compasso</option><option value="two">2 compassos</option></select></label>
+      <label>Virada automática <select data-acco="autoFill"><option value="0">Desligada</option><option value="4">A cada 4 compassos</option><option value="8">A cada 8 compassos</option></select></label>
+      <label class="chk"><input type="checkbox" data-acco="count" ${a.count ? 'checked' : ''}> Contagem antes de começar</label>
+      <label class="chk"><input type="checkbox" data-acco="keys" ${a.keys ? 'checked' : ''}> Teclado / sanfona / cordas</label>
+      <div class="acc-mix">${[['drums', 'Bateria'], ['bass', 'Baixo'], ['keys', 'Teclado']].map(([k, t]) => `<label>${t}<input type="range" min="0" max="1.2" step="0.05" value="${mix[k]}" data-mix="${k}"></label>`).join('')}</div>
+      <p class="muted sm">Sons: bateria VCSL (domínio público) · baixo e teclados FluidR3 (CC BY 3.0).</p>
+    </div></div>`;
+  $$('[data-acco]', bar).forEach(el => { if (el.tagName === 'SELECT') el.value = String(a[el.dataset.acco]); el.onchange = () => {
+    const k = el.dataset.acco; a[k] = el.type === 'checkbox' ? el.checked : (k === 'autoFill' ? +el.value : el.value); save(true);
+    if (k === 'autoFill') ACC.state.autoFill = a.autoFill; if (k === 'keys') ACC.state.keysOn = a.keys;
+    if (k === 'dur' && BAND.playing) { BAND.seq = accSeq(accContainer(), a); ACC.setSeq(BAND.seq.map(x => ({ ch: x.ch, beats: x.beats }))); }
+  }; });
+}
+function accMark(i) {
+  if (BAND.markEl) BAND.markEl.classList.remove('accnow');
+  BAND.markEl = i >= 0 && BAND.seq[i] ? BAND.seq[i].el : null;
+  if (!BAND.markEl) return;
+  BAND.markEl.classList.add('accnow');
+  const r = BAND.markEl.getBoundingClientRect(), vh = innerHeight;
+  if (!ST.open && (r.top < 90 || r.bottom > vh - 260)) BAND.markEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (ST.open) { const sh = $('#stSheet'), sr = sh.getBoundingClientRect(); if (r.top < sr.top + 40 || r.bottom > sr.bottom - 220) sh.scrollTo({ top: sh.scrollTop + r.top - sr.top - sh.clientHeight * 0.3, behavior: 'smooth' }); }
+}
+async function accToggle() { BAND.playing || BAND.loading ? accStop() : accStart(); }
+async function accStart() {
+  const s = BAND.s, a = accSet(s);
+  BAND.seq = accSeq(accContainer(), a);
+  if (!BAND.seq.length) { toast('Essa cifra não tem acordes para acompanhar'); return; }
+  BAND.loading = true; accRender();
+  try {
+    await ACC.start({ ctx: ac(), style: a.style, bpm: a.bpm, seq: BAND.seq.map(x => ({ ch: x.ch, beats: x.beats })), count: a.count, autoFill: a.autoFill, keysOn: a.keys, mix: a.mix,
+      onProg: p => { const e = $('#accPart'); if (e && BAND.loading) e.textContent = 'Carregando sons… ' + Math.round(p * 100) + '%'; },
+      cb: {
+        chord: d => { if (d.end) { accMark(-1); return; } BAND.cur = d.i; accMark(d.i); const c = $('#accCh'), n = $('#accNx'); if (c) c.textContent = P.chordName(d.ch); if (n) n.textContent = '→ ' + P.chordName(d.nx); },
+        beat: d => { const bs = $$('#accBeats i'); bs.forEach((x, j) => x.classList.toggle('on', j === d.beat)); const p = $('#accPart'); if (p) p.textContent = (d.fill ? 'Virada · ' : '') + 'Parte ' + d.var; $$('#accbar .acc-v').forEach(b => b.classList.toggle('on', b.dataset.acc === d.var)); },
+        count: d => { const p = $('#accPart'); if (p) p.textContent = 'Contagem ' + Math.round(d.n); const bs = $$('#accBeats i'); bs.forEach(x => x.classList.remove('on')); },
+        ending: () => { const p = $('#accPart'); if (p) p.textContent = 'Finalizando…'; },
+        stop: () => { BAND.playing = false; BAND.cur = -1; accMark(-1); accRender(); }
+      } });
+    BAND.loading = false; BAND.playing = true; nativeCapture(true); accRender();
+  } catch (e) { BAND.loading = false; BAND.playing = false; accRender(); toast('Não consegui carregar os sons da banda'); }
+}
+function accStop() { BAND.loading = false; if (BAND.playing) ACC.stop(); BAND.playing = false; BAND.cur = -1; accMark(-1); if (!ST.open) nativeCapture(false); accRender(); }
+function accBpm(v) { const a = accSet(BAND.s); a.bpm = Math.max(40, Math.min(220, Math.round(v))); ACC.setBpm(a.bpm); const e = $('#accBpm'); if (e) e.textContent = a.bpm; save(true); }
+function accClick(e) {
+  const b = e.target.closest('[data-acc]'); if (!b) return;
+  const k = b.dataset.acc, a = accSet(BAND.s);
+  if (k === 'close') return accClose();
+  if (k === 'go') return accToggle();
+  if (k === 'b+') return accBpm(a.bpm + 2); if (k === 'b-') return accBpm(a.bpm - 2);
+  if (k === 'tap') { const now = performance.now(); BAND.taps = BAND.taps.filter(t => now - t < 3000); BAND.taps.push(now); if (BAND.taps.length >= 3) accBpm(60000 / ((BAND.taps[BAND.taps.length - 1] - BAND.taps[0]) / (BAND.taps.length - 1))); return; }
+  if (k === 'opts') { BAND.opts = !BAND.opts; return accRender(); }
+  if (k === 'A' || k === 'B') { ACC.variation(k); const p = $('#accPart'); if (p) p.textContent = 'Virada → Parte ' + k; return; }
+  if (k === 'fill') { ACC.fill(); const p = $('#accPart'); if (p) p.textContent = 'Virada!'; return; }
+  if (k === 'end') { ACC.end(); return; }
+  if (k === 'style') return accPickStyle();
+}
+function accPickStyle() {
+  const a = accSet(BAND.s);
+  openPop(`<div class="pbox accst" role="dialog" aria-modal="true" aria-label="Escolher ritmo"><h3>Escolher ritmo</h3><div class="accgrid">${ACC.STYLES.map(x => { const im = styleImg(x.g[0] || x.name); return `<button class="accsc${x.id === a.style ? ' on' : ''}" data-st="${x.id}"${im ? ` style="background-image:linear-gradient(transparent 30%,rgba(0,0,0,.75)),url(${im})"` : ''}><b>${esc(x.name)}</b><small>${x.bpm} BPM · ${(x.beats || 4) === 3 ? '3/4' : x.steps === 12 ? 'ternário' : '4/4'}</small></button>`; }).join('')}</div></div>`, async e => {
+    const b = e.target.closest('[data-st]'); if (e.target === $('#pop')) return closePop(); if (!b) return;
+    closePop(); const id = b.dataset.st, old = a.style; a.style = id;
+    if (accStyle(old).bpm === a.bpm || !BAND.s.bpm) a.bpm = accStyle(id).bpm;
+    save(true); ACC.setBpm(a.bpm);
+    if (BAND.playing) { const p = $('#accPart'); if (p) p.textContent = 'Trocando ritmo…'; await ACC.setStyle(id); }
+    accRender();
+  });
+}
+
 /* ================= Início (estilo streaming) ================= */
 // Ilustrações dos cards: SVG com fundo em degradê e um desenho simples de cada ferramenta
 const ART_BG = {
   tuner: ['#0f3d3a', '#1f8a70'], metro: ['#3a1f5c', '#7b4bc4'], stage: ['#2a0f0a', '#ff7a3d'], record: ['#3d0f1c', '#e5383b'],
   browse: ['#0d2a4a', '#2e86de'], import: ['#1b3a24', '#4caf50'], course: ['#4a2c0a', '#f0a020'], insights: ['#0c2f3a', '#20b2c4'],
   sets: ['#2e1a0e', '#c06a2b'], fav: ['#3b0a26', '#e0457b'], dict: ['#1a1f3a', '#5c6bc0'], lib: ['#22160f', '#a0613a'],
-  rehearse: ['#2b2b0c', '#b8a21c'], config: ['#1d1d1f', '#5a5a62']
+  rehearse: ['#2b2b0c', '#b8a21c'], config: ['#1d1d1f', '#5a5a62'], band: ['#2a0f2e', '#ff7a3d']
 };
 function artSvg(id) {
   const [a, b] = ART_BG[id] || ['#222', '#555'], W = 'rgba(255,255,255,.92)', S = 'rgba(255,255,255,.35)';
@@ -379,6 +520,7 @@ function artSvg(id) {
     dict: `<path d="M90 36v92M106 36v92M122 36v92M138 36v92M154 36v92" stroke="${S}" stroke-width="2.5"/><path d="M86 36h72M86 54h72M86 72h72M86 90h72M86 108h72" stroke="${W}" stroke-width="3"/><circle cx="106" cy="63" r="7" fill="${W}"/><circle cx="122" cy="81" r="7" fill="${W}"/><circle cx="138" cy="81" r="7" fill="${W}"/>`,
     lib: `<rect x="70" y="50" width="20" height="74" rx="3" fill="${S}"/><rect x="94" y="42" width="20" height="82" rx="3" fill="${W}"/><rect x="118" y="56" width="20" height="68" rx="3" fill="${S}"/><rect x="146" y="46" width="20" height="80" rx="3" fill="${W}" transform="rotate(12 156 86)"/>`,
     rehearse: `<rect x="104" y="40" width="32" height="56" rx="16" fill="none" stroke="${W}" stroke-width="5"/><path d="M90 80a30 30 0 0 0 60 0M120 110v14M104 124h32" fill="none" stroke="${W}" stroke-width="5" stroke-linecap="round"/><path d="M64 70v20M76 62v36M164 62v36M176 70v20" stroke="${S}" stroke-width="4" stroke-linecap="round"/>`,
+    band: `<ellipse cx="120" cy="96" rx="40" ry="12" fill="none" stroke="${W}" stroke-width="5"/><path d="M80 96v22c0 7 18 12 40 12s40-5 40-12V96" fill="none" stroke="${W}" stroke-width="5"/><path d="M92 126l-8 14M148 126l8 14" stroke="${S}" stroke-width="4" stroke-linecap="round"/><path d="M104 60l20 30M142 56l-18 34" stroke="${W}" stroke-width="5" stroke-linecap="round"/><ellipse cx="176" cy="58" rx="22" ry="5" fill="${S}"/><path d="M176 63v60" stroke="${S}" stroke-width="3"/><path d="M58 52v24M66 46v36M74 56v16" stroke="${S}" stroke-width="4" stroke-linecap="round"/>`,
     config: `<circle cx="120" cy="82" r="16" fill="none" stroke="${W}" stroke-width="5"/><path d="M120 46v12M120 106v12M84 82h12M144 82h12M95 57l8 8M137 99l8 8M95 107l8-8M137 65l8-8" stroke="${W}" stroke-width="5" stroke-linecap="round"/>`
   }[id] || '';
   return `<svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ag-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="ar-${id}" cx=".75" cy=".2" r=".8"><stop offset="0" stop-color="rgba(255,255,255,.22)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect width="240" height="150" fill="url(#ag-${id})"/><rect width="240" height="150" fill="url(#ar-${id})"/><circle cx="210" cy="140" r="70" fill="rgba(0,0,0,.12)"/>${g}</svg>`;
@@ -407,6 +549,7 @@ function pickSong(title, verb, cb) {
 const HOME_TOOLS = [
   { id: 'tuner', t: 'Afinador', d: 'Guiado, corda por corda', run: () => go('tools', { anchor: 't-tuner' }) },
   { id: 'stage', t: 'Modo palco', d: 'Rolagem e pedal', run: () => pickSong('Qual música vai tocar?', 'Tocar', s => { location.hash = 'song-' + s.id; setTimeout(() => openStage([s.id], 0), 250); }) },
+  { id: 'band', t: 'Acompanhamento', d: 'Banda que segue a cifra', run: () => pickSong('Qual música a banda vai tocar?', 'Tocar', s => { location.hash = 'song-' + s.id; setTimeout(() => accOpen(s, false), 350); }) },
   { id: 'record', t: 'Gravar cantando', d: 'Vídeo com som de estúdio', run: () => pickSong('Qual música vai gravar?', 'Gravar', s => { location.hash = 'song-' + s.id; setTimeout(() => openRec(s), 250); }) },
   { id: 'browse', t: 'Buscar cifras', d: 'Navegar e importar', run: () => openCifraBrowser() },
   { id: 'course', t: 'Curso Método Palco', d: 'Aprenda do zero', run: () => { const n = courseStats().next; if (!n) return go('curso'); location.hash = n.test ? 'teste-' + n.m : 'aula-' + n.m + '-' + n.l; } },
@@ -420,8 +563,8 @@ const HOME_TOOLS = [
   { id: 'rehearse', t: 'Gravar ensaio', d: 'Ouça como ficou', run: () => go('tools', { anchor: 't-rec' }) },
   { id: 'config', t: 'Ajustes', d: 'Tema, pedal, conta', run: () => go('config') }
 ];
-const HOME_DEF = ['tuner', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav'];
-const homeIds = () => { const l = (S().homeTools || HOME_DEF).filter(id => HOME_TOOLS.some(t => t.id === id)); return l.length ? l : HOME_DEF; };
+const HOME_DEF = ['tuner', 'band', 'stage', 'record', 'browse', 'course', 'metro', 'dict', 'fav'];
+const homeIds = () => { if (S().homeTools && !S().homeBand) { S().homeTools = S().homeTools.filter(x => x !== 'band'); S().homeTools.splice(1, 0, 'band'); S().homeBand = 1; save(true); } const l = (S().homeTools || HOME_DEF).filter(id => HOME_TOOLS.some(t => t.id === id)); return l.length ? l : HOME_DEF; };
 function hueOf(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
 const STYLE_IMG = new Set(['rock', 'mpb', 'sertanejo', 'gospel', 'forro', 'pagode', 'samba', 'pop', 'reggae', 'bossa-nova', 'axe', 'funk', 'rap', 'romantico', 'infantil', 'folclore', 'instrumental', 'internacional']);
 const styleSlug = g => norm(canonStyle(g) || '').trim().replace(/\s+/g, '-');
@@ -657,7 +800,7 @@ function viewSong(s) {
     <div class="songhead${songSty(s).img ? ' bnr shimg' : ''}"${songSty(s).img ? ` style="--bn:url(${songSty(s).img})"` : ''}><a class="back" href="#lib">${I('back')} Biblioteca</a>
       <div class="sh-row"><div class="sh-title"><h1>${esc(s.title)}</h1><p class="sub">${esc(s.artist || '')}</p><button class="stychip${songSty(s).g ? '' : ' q'}" id="styS">${songSty(s).g ? I('music') + esc(songSty(s).g) : '<b>?</b> Definir estilo'}</button></div>
         <div class="sh-acts"><button class="ib fav${s.fav ? ' on' : ''}" id="favS" aria-label="Favoritar" aria-pressed="${!!s.fav}">${I('heart')}</button><button class="ib" id="more" aria-label="Mais opções">${I('more')}</button></div></div>
-      <div class="cta"><button class="btn pri big" id="goStage">${I('play')} Modo palco</button><button class="btn big" id="goRec">${I('rec')} Gravar cantando</button></div></div>
+      <div class="cta"><button class="btn pri big" id="goStage">${I('play')} Modo palco</button><button class="btn big" id="goRec">${I('rec')} Gravar cantando</button><button class="btn big accbtn" id="goBand">${I('band')} Acompanhamento</button></div></div>
     <div class="bar" role="toolbar" aria-label="Ajustes da cifra">
       <div class="grp"><span class="gl">Tom</span><button class="btn sq" data-a="t-">−</button><b id="vKey" class="val"></b><button class="btn sq" data-a="t+">+</button></div>
       <div class="grp"><span class="gl">Capo</span><button class="btn sq" data-a="c-">−</button><b id="vCapo" class="val"></b><button class="btn sq" data-a="c+">+</button></div>
@@ -704,6 +847,7 @@ function viewSong(s) {
   $('#sheet').onclick = e => { const c = e.target.closest('.ch'); if (c) chordPop(c, s, draw); };
   $('#goStage').onclick = () => openStage([s.id], 0);
   $('#goRec').onclick = () => openRec(s);
+  $('#goBand').onclick = () => BAND.open && BAND.s === s ? accClose() : accOpen(s);
   $('#more').onclick = () => sheetMenu(s.title, [
     ['edit', 'Editar cifra', () => { location.hash = 'edit-' + s.id; }],
     ['listplus', 'Adicionar a um repertório', () => addToSet(s)],
@@ -1053,6 +1197,7 @@ function bindStage() {
       if (tapTimes.length >= 3) { const iv = (tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1); s.bpm = Math.round(60000 / iv); } }
     if (k === 'metro') { ST.metro ? metroStop() : metroStart(s.bpm || 80, 4); ST.metro = !ST.metro; b.classList.toggle('on', ST.metro); }
     if (k === 'cal') gazeCalibrate();
+    if (k === 'band') { BAND.open ? accClose() : accOpen(s); }
     save(); updHud(); if (ST.metro) metroSet(s.bpm || 80);
   };
   const sh = $('#stSheet');

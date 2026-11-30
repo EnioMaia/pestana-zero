@@ -28,3 +28,4 @@ Para capturar as teclas de volume (controle de selfie), é preciso uma versão n
 ## Créditos
 
 Ícones: [Phosphor Icons](https://phosphoricons.com) (licença MIT, © Phosphor Icons).
+Sons do acompanhamento: bateria e percussão do [VCSL – Versilian Community Sample Library](https://github.com/sgossner/VCSL) (CC0); baixo, piano, piano elétrico, cordas, sanfona e órgão do FluidR3 GM de Frank Wen, via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
