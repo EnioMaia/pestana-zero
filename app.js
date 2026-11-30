@@ -3028,6 +3028,15 @@ if ('serviceWorker' in navigator) {
     // no APK os arquivos já estão no aparelho: sem cache extra, para cada atualização valer na hora
     navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
     if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
-  } else if (/^https:|^http:\/\/localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } else if (/^https:|^http:\/\/localhost/.test(location.href)) {
+    // versão nova publicada: atualiza sozinho (recarrega uma vez quando o novo código assume)
+    const had = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || reloaded) return; reloaded = true; try { sessionStorage.pzUpd = '1'; } catch (e) {} location.reload(); });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+    try { if (sessionStorage.pzUpd) { delete sessionStorage.pzUpd; setTimeout(() => toast('App atualizado para a versão nova'), 1800); } } catch (e) {}
+  }
 }
 }
