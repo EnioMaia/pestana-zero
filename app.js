@@ -103,8 +103,37 @@ try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) { D = null; }
 if (!D || !Array.isArray(D.songs)) D = { songs: DEMOS.map((s, i) => newSong(Object.assign({ id: 'demo-' + (i + 1) }, s))), setlists: [], settings: {} };
 D.settings = Object.assign({}, DEF_SET, D.settings || {});
 D.settings.keys = Object.assign({}, DEF_KEYS, D.settings.keys || {});
+/* Estilo canônico: junta subgêneros e nomes de sites no ritmo principal (ex.: "Sertanejo Universitário" → Sertanejo) */
+function canonStyle(g) {
+  const t = String(g || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  if (!t) return '';
+  const R = [
+    [/gospel|religios|louvor|adorac|catolic|crist|worship|evangel|hino/, 'Gospel'],
+    [/infanti|crianca|kids|ninar/, 'Infantil'],
+    [/bossa/, 'Bossa Nova'],
+    [/pagode/, 'Pagode'],
+    [/samba|choro|partido alto/, 'Samba'],
+    [/sertanej|modao|caipira|moda de viola|country|vanera|vaneir|vanerao|gauch|nativis/, 'Sertanejo'],
+    [/forro|xote|baiao|xaxado|piseiro|pisadinha|vaquejada/, 'Forró'],
+    [/axe|frevo|ijexa/, 'Axé'],
+    [/funk/, 'Funk'],
+    [/rap|hip.?hop|trap/, 'Rap'],
+    [/reggae|ska\b/, 'Reggae'],
+    [/roman|brega|seresta|bolero|arrocha|love song/, 'Romântico'],
+    [/folclor|junin|cantiga|regional|cultura popular|dominio publico/, 'Folclore'],
+    [/instrumental|classic|erudit|jazz|fingerstyle|trilha sonora/, 'Instrumental'],
+    [/rock|metal|punk|grunge|indie|emo\b|alternativ|blues|hardcore/, 'Rock'],
+    [/mpb|musica popular|jovem guarda|velha guarda|tropicalia/, 'MPB'],
+    [/internacional|international|world|latin|k-?pop|anime/, 'Internacional'],
+    [/pop|eletronic|electronic|edm|dance|soul|r&b|black music|disco|house|reggaeton/, 'Pop']
+  ];
+  for (const [re, name] of R) if (re.test(t)) return name;
+  return g;
+}
+function canonAll() { (D && D.songs || []).forEach(s => { if (s && s.genre) { const c = canonStyle(s.genre); if (c !== s.genre) { if (!s.genreRaw) s.genreRaw = s.genre; s.genre = c; } } }); }
 let saveWarned = false, SYNC_READY = false;
 function save(silent) {
+  canonAll();
   if (!silent && SYNC_READY) scheduleSync();
   try { localStorage.setItem(KEY, JSON.stringify(D)); }
   catch (e) { if (!saveWarned) { toast('Este navegador não deixou salvar. Exporte um backup em Ajustes.'); saveWarned = true; } }
@@ -203,7 +232,7 @@ function applyPend() {
   if (p.anchor) { const el = document.getElementById(p.anchor); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('flash-target'); void el.offsetWidth; el.classList.add('flash-target'); } }
 }
 const MENU = () => [
-  ['Cifras', [['home', 'Início', 'home'], ['lib', 'Biblioteca', 'lib'], ['heart', 'Favoritas', 'lib', { fav: 1 }], ['globe', 'Navegar e importar cifras', 'browse'], ['plus', 'Nova cifra (colar)', 'import'], ['link', 'Importar do Cifra Club', 'import', { tab: 'cc' }], ['file', 'Importar arquivo ou backup', 'import', { tab: 'file' }]]],
+  ['Cifras', [['home', 'Início', 'home'], ['lib', 'Biblioteca', 'lib'], ['heart', 'Favoritas', 'favoritas'], ['globe', 'Navegar e importar cifras', 'browse'], ['plus', 'Nova cifra (colar)', 'import'], ['link', 'Importar do Cifra Club', 'import', { tab: 'cc' }], ['file', 'Importar arquivo ou backup', 'import', { tab: 'file' }]]],
   ['Aprender', [['curso', 'Curso Método Palco', 'curso'], ['book', 'Dicionário do método', 'curso', { anchor: 'g-dic' }]]],
   ['Tocar', [['sets', 'Repertórios', 'sets'], ['insights', 'Sua evolução', 'insights']]],
   ['Ferramentas', [['metro', 'Metrônomo', 'tools', { anchor: 't-metro' }], ['tuner', 'Afinador', 'tools', { anchor: 't-tuner' }], ['book', 'Dicionário de acordes', 'tools', { anchor: 't-dict' }], ['mic', 'Gravar ensaio (áudio)', 'tools', { anchor: 't-rec' }]]],
@@ -272,12 +301,12 @@ function strum(fr) { try { const ctx = ac(); let t = ctx.currentTime + 0.03; fr.
 
 /* ================= Roteamento ================= */
 window.addEventListener('hashchange', route);
-const BANNERS = { lib: 'lib', curso: 'curso', sets: 'sets', insights: 'insights', tools: 'tools', config: 'config' };
+const BANNERS = { favoritas: 'img/fav.webp', lib: 'lib', curso: 'curso', sets: 'sets', insights: 'insights', tools: 'tools', config: 'config' };
 function route() { const r = routeView(); try { bannerize(); } catch (e) {} return r; }
 function bannerize() {
   const v = (decodeURIComponent(location.hash.slice(1)).split(/-(.+)/)[0]) || 'home', b = BANNERS[v]; if (!b) return;
   const el = main.querySelector('.chero') || main.querySelector('.head'); if (!el || el.classList.contains('bnr')) return;
-  el.classList.add('bnr'); el.style.setProperty('--bn', `url(img/bn-${b}.webp)`);
+  el.classList.add('bnr'); el.style.setProperty('--bn', `url(${b.includes('/') ? b : 'img/bn-' + b + '.webp'})`);
 }
 function routeView() {
   const h = decodeURIComponent(location.hash.slice(1));
@@ -292,7 +321,7 @@ function routeView() {
     } catch (e) { return viewImport(); }
   }
   const [v, id] = h.split(/-(.+)/);
-  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'home') || ((v === 'song' || v === 'pasta') && a.dataset.nav === 'lib') || ((v === 'aula' || v === 'teste') && a.dataset.nav === 'curso') || (v === 'set' && a.dataset.nav === 'sets')));
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (v || 'home') || ((v === 'song' || v === 'pasta' || v === 'favoritas') && a.dataset.nav === 'lib') || ((v === 'aula' || v === 'teste') && a.dataset.nav === 'curso') || (v === 'set' && a.dataset.nav === 'sets')));
   window.scrollTo(0, 0); main.onclick = null;
   if (typeof TU !== 'undefined' && TU.stream) tunerStop();
   if (typeof M !== 'undefined' && M.timer && !ST.open) metroStop();
@@ -307,6 +336,7 @@ function routeView() {
   if (v === 'pasta') return viewFolder(id || '');
   if (v === 'curso') return viewCourse();
   if (v === 'home' || v === '') return viewHome();
+  if (v === 'favoritas') return viewFav();
   if (v === 'aula') return viewLesson(id || '1-1');
   if (v === 'teste') return viewTest(id || '1');
   return viewLib();
@@ -365,7 +395,7 @@ const HOME_TOOLS = [
   { id: 'course', t: 'Curso Método Palco', d: 'Aprenda do zero', run: () => { const n = courseStats().next; if (!n) return go('curso'); location.hash = n.test ? 'teste-' + n.m : 'aula-' + n.m + '-' + n.l; } },
   { id: 'metro', t: 'Metrônomo', d: 'Tempo firme', run: () => go('tools', { anchor: 't-metro' }) },
   { id: 'dict', t: 'Dicionário de acordes', d: 'Qualquer acorde, fácil', run: () => go('tools', { anchor: 't-dict' }) },
-  { id: 'fav', t: 'Favoritas', d: 'Suas preferidas', run: () => go('lib', { fav: 1 }) },
+  { id: 'fav', t: 'Favoritas', d: 'Suas preferidas', run: () => go('favoritas') },
   { id: 'sets', t: 'Repertórios', d: 'Listas para o show', run: () => go('sets') },
   { id: 'insights', t: 'Evolução', d: 'Seu progresso', run: () => go('insights') },
   { id: 'import', t: 'Nova cifra', d: 'Colar ou arquivo', run: () => go('import') },
@@ -377,7 +407,7 @@ const HOME_DEF = ['tuner', 'stage', 'record', 'browse', 'course', 'metro', 'dict
 const homeIds = () => { const l = (S().homeTools || HOME_DEF).filter(id => HOME_TOOLS.some(t => t.id === id)); return l.length ? l : HOME_DEF; };
 function hueOf(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
 const STYLE_IMG = new Set(['rock', 'mpb', 'sertanejo', 'gospel', 'forro', 'pagode', 'samba', 'pop', 'reggae', 'bossa-nova', 'axe', 'funk', 'rap', 'romantico', 'infantil', 'folclore', 'instrumental', 'internacional']);
-const styleSlug = g => norm(g || '').trim().replace(/\s+/g, '-');
+const styleSlug = g => norm(canonStyle(g) || '').trim().replace(/\s+/g, '-');
 const styleImg = g => STYLE_IMG.has(styleSlug(g)) ? 'img/st-' + styleSlug(g) + '.webp' : '';
 function stylePoster(g) {
   const n = D.songs.filter(s => s.genre === g).length, im = styleImg(g), h = hueOf(g);
@@ -389,6 +419,23 @@ function songPoster(s) {
   return `<button class="hposter" data-song="${s.id}" style="--h1:hsl(${h} 55% 22%);--h2:hsl(${(h + 40) % 360} 70% 45%)">${im ? `<img src="${im}" alt="" loading="lazy" decoding="async"><span class="ptag">${esc(g)}</span>` : `<span class="pq" aria-hidden="true">?</span><span class="ptag q">Sem estilo</span>`}${s.fav ? `<span class="pfav">${I('heart')}</span>` : ''}<span class="pcap"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${s.key ? ' · ' + esc(s.key) : ''}</small></span></button>`;
 }
 function homeRow(title, inner, extra = '') { return `<section class="hrow"><div class="hrhead"><h2>${title}</h2>${extra}</div><div class="hrail">${inner}</div></section>`; }
+let favSort = 'recent';
+function viewFav() {
+  const sorters = { recent: (a, b) => (b.used || b.added || 0) - (a.used || a.added || 0), title: (a, b) => a.title.localeCompare(b.title, 'pt'), artist: (a, b) => (a.artist || '').localeCompare(b.artist || '', 'pt'), style: (a, b) => (styleFor(a.artist, a.genre) || 'zz').localeCompare(styleFor(b.artist, b.genre) || 'zz', 'pt') };
+  const favs = D.songs.filter(s => s.fav).sort(sorters[favSort] || sorters.recent);
+  main.innerHTML = `<section class="wrap"><div class="head"><div><p class="eyebrow">${favs.length} música${favs.length === 1 ? '' : 's'} favorita${favs.length === 1 ? '' : 's'}</p><h1>Favoritas</h1></div>
+      ${favs.length ? `<div class="row"><button class="btn pri" id="favPlay">${I('play')} Tocar todas no palco</button></div>` : ''}</div>
+    ${favs.length ? `<div class="seg favsort" role="tablist">${[['recent', 'Recentes'], ['title', 'Título'], ['artist', 'Artista'], ['style', 'Estilo']].map(([k, t]) => `<button data-fs="${k}" class="${favSort === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="favgrid">${favs.map(s => `<div class="favitem">${songPoster(s)}<button class="favx" data-unfav="${s.id}" aria-label="Tirar das favoritas">${I('heart')}</button></div>`).join('')}</div>`
+    : `<div class="empty favempty">${I('heart')}<h2>Nenhuma favorita ainda</h2><p>Toque no coração de uma cifra para guardar aqui as músicas que você mais toca.</p><a class="btn pri" href="#lib">Ir para a biblioteca</a></div>`}
+  </section>`;
+  main.onclick = e => {
+    const fs = e.target.closest('[data-fs]'); if (fs) { favSort = fs.dataset.fs; return viewFav(); }
+    const u = e.target.closest('[data-unfav]'); if (u) { const s = songById(u.dataset.unfav); if (s) { s.fav = false; save(); toast('Removida das favoritas'); viewFav(); try { bannerize(); } catch (x) {} } return; }
+    const so = e.target.closest('[data-song]'); if (so) { location.hash = 'song-' + so.dataset.song; return; }
+    if (e.target.closest('#favPlay') && favs.length) { location.hash = 'song-' + favs[0].id; setTimeout(() => openStage(favs.map(x => x.id), 0), 250); }
+  };
+}
 function viewHome() {
   const ids = homeIds(), last = lastSong(), cs = courseStats();
   const recent = D.songs.slice().sort((a, b) => (b.used || b.added || 0) - (a.used || a.added || 0)).slice(0, 14);
@@ -402,7 +449,7 @@ function viewHome() {
   main.innerHTML = `<section class="home">${hero}
     ${homeRow('Suas ferramentas', ids.map(id => { const t = HOME_TOOLS.find(x => x.id === id); return `<button class="hcard" data-t="${id}"><span class="hart">${art(id)}</span><span class="hcap"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></span></button>`; }).join('') + `<button class="hcard hadd" data-edit="1"><span class="hart">${I('edit')}</span><span class="hcap"><b>Personalizar</b><small>Escolher e ordenar</small></span></button>`, `<button class="hedit" data-edit="1">${I('edit')} Editar</button>`)}
     ${recent.length ? homeRow('Continue tocando', recent.map(songPoster).join(''), `<a class="hedit" href="#lib">Ver tudo ›</a>`) : ''}
-    ${favs.length ? homeRow('Favoritas', favs.map(songPoster).join(''), `<button class="hedit" data-t="fav">Ver tudo ›</button>`) : ''}
+    ${favs.length ? homeRow('Favoritas', favs.map(songPoster).join(''), `<a class="hedit" href="#favoritas">Ver tudo ›</a>`) : ''}
     ${homeRow('Estilos musicais', STYLES.slice().sort((a, b) => D.songs.filter(x => x.genre === b).length - D.songs.filter(x => x.genre === a).length).map(stylePoster).join(''), `<button class="hedit" data-allstyles="1">Ver todos ›</button>`)}
     ${homeRow('Método Palco · ' + cs.pct + '% concluído', mods.map(m => { const dn = m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, ok = dn === m.lessons.length; return `<button class="hcard hmod" data-mod="${m.id}"><span class="hart">${art('module')}<b class="mbig">${m.id}</b><i class="hbar" style="width:${Math.round(dn / m.lessons.length * 100)}%"></i></span><span class="hcap"><b>${esc(m.title)}</b><small>${ok ? '✓ concluído' : dn + ' de ' + m.lessons.length + ' aulas'}</small></span></button>`; }).join(''), `<a class="hedit" href="#curso">Ver curso ›</a>`)}
   </section>`;
@@ -460,7 +507,8 @@ function genreFrom(bc, artist, title) {
   const c = bc.map(x => String(x || '').trim()).filter(x => x && x.length < 30 && !skip.has(norm(x)));
   if (!c.length) return '';
   const hit = c.find(x => STYLES.some(s => norm(s) === norm(x))); if (hit) return STYLES.find(s => norm(s) === norm(hit));
-  return c[0].replace(/^./, m => m.toUpperCase());
+  for (const x of c) { const k = canonStyle(x); if (k !== x) return k; }
+  return canonStyle(c[0].replace(/^./, m => m.toUpperCase()));
 }
 /* sem estilo: herda de outra música do mesmo artista */
 function styleFor(artist, genre) { if (genre) return genre; const o = D.songs.find(s => s.genre && norm(s.artist) === norm(artist)); return o ? o.genre : ''; }
