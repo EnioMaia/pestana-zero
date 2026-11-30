@@ -195,7 +195,7 @@ const ICP = {
 const I = (n, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 256 256" aria-hidden="true">' + (ICP[n] || '') + '</svg>';
 function paintIcons(root) { $$('i[data-ic]', root || document).forEach(el => { el.outerHTML = I(el.dataset.ic); }); }
 const NAV = [['home', 'Início'], ['lib', 'Biblioteca'], ['curso', 'Curso'], ['sets', 'Repertórios'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
-$('#navd').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-nav="${k}">${I(k)}<span>${t}</span></a>`).join('');
+$('#navd').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" data-nav="${k}" title="${t}" aria-label="${t}">${I(k)}<span>${t}</span></a>`).join('');
 paintIcons();
 
 /* ================= Telas por cima (botão voltar do celular fecha) ================= */
