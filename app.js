@@ -403,11 +403,12 @@ function viewHome() {
     ${homeRow('Suas ferramentas', ids.map(id => { const t = HOME_TOOLS.find(x => x.id === id); return `<button class="hcard" data-t="${id}"><span class="hart">${art(id)}</span><span class="hcap"><b>${esc(t.t)}</b><small>${esc(t.d)}</small></span></button>`; }).join('') + `<button class="hcard hadd" data-edit="1"><span class="hart">${I('edit')}</span><span class="hcap"><b>Personalizar</b><small>Escolher e ordenar</small></span></button>`, `<button class="hedit" data-edit="1">${I('edit')} Editar</button>`)}
     ${recent.length ? homeRow('Continue tocando', recent.map(songPoster).join(''), `<a class="hedit" href="#lib">Ver tudo ›</a>`) : ''}
     ${favs.length ? homeRow('Favoritas', favs.map(songPoster).join(''), `<button class="hedit" data-t="fav">Ver tudo ›</button>`) : ''}
-    ${homeRow('Estilos musicais', STYLES.slice().sort((a, b) => D.songs.filter(x => x.genre === b).length - D.songs.filter(x => x.genre === a).length).map(stylePoster).join(''), `<button class="hedit" data-t="lib">Biblioteca ›</button>`)}
+    ${homeRow('Estilos musicais', STYLES.slice().sort((a, b) => D.songs.filter(x => x.genre === b).length - D.songs.filter(x => x.genre === a).length).map(stylePoster).join(''), `<button class="hedit" data-allstyles="1">Ver todos ›</button>`)}
     ${homeRow('Método Palco · ' + cs.pct + '% concluído', mods.map(m => { const dn = m.lessons.filter((_, i) => pr.done[m.id + '-' + (i + 1)]).length, ok = dn === m.lessons.length; return `<button class="hcard hmod" data-mod="${m.id}"><span class="hart">${art('module')}<b class="mbig">${m.id}</b><i class="hbar" style="width:${Math.round(dn / m.lessons.length * 100)}%"></i></span><span class="hcap"><b>${esc(m.title)}</b><small>${ok ? '✓ concluído' : dn + ' de ' + m.lessons.length + ' aulas'}</small></span></button>`; }).join(''), `<a class="hedit" href="#curso">Ver curso ›</a>`)}
   </section>`;
   main.onclick = e => {
     const ed = e.target.closest('[data-edit]'); if (ed) return homeEdit();
+    if (e.target.closest('[data-allstyles]')) { libGroup = 'genre'; libQ = ''; libStyle = ''; if (libSort === 'fav') libSort = 'recent'; return go('lib'); }
     const t = e.target.closest('[data-t]'); if (t) { const tool = HOME_TOOLS.find(x => x.id === t.dataset.t); if (tool) tool.run(); return; }
     const st = e.target.closest('[data-style]'); if (st) { const g = st.dataset.style; if (D.songs.some(x => x.genre === g)) location.hash = 'pasta-' + encodeURIComponent('genre:' + norm(g)); else { toast('Nenhuma música de ' + g + ' ainda. Busque no Cifra Club e importe.'); } return; }
     const so = e.target.closest('[data-song]'); if (so) { location.hash = 'song-' + so.dataset.song; return; }
