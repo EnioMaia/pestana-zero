@@ -66,26 +66,35 @@ jobs:
             done
           done
           rm -rf app/src/main/res/mipmap-anydpi-v26
+      - name: Chave de assinatura (segredo do repositório)
+        env:
+          KS: ${{ secrets.APK_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "::error::Falta configurar os segredos APK_KEYSTORE_B64 e APK_KEYSTORE_PASS em Settings > Secrets and variables > Actions"; exit 1; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/palco.jks"
       - name: Compilar
+        env:
+          KS_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
         run: |
           cat >> build/android/app/build.gradle <<'GRADLE'
 
           android {
               signingConfigs {
-                  fixa {
-                      storeFile file(System.getenv('GITHUB_WORKSPACE') + '/android-native/debug.keystore')
-                      storePassword 'android'
-                      keyAlias 'androiddebugkey'
-                      keyPassword 'android'
+                  palco {
+                      storeFile file(System.getenv('RUNNER_TEMP') + '/palco.jks')
+                      storePassword System.getenv('KS_PASS')
+                      keyAlias 'palco'
+                      keyPassword System.getenv('KS_PASS')
                   }
               }
-              buildTypes { debug { signingConfig signingConfigs.fixa } }
+              buildTypes { release { signingConfig signingConfigs.palco; minifyEnabled false } }
           }
           GRADLE
           cd build && npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../../palco-cifras.apk
-          keytool -printcert -jarfile ../../palco-cifras.apk | grep -q "Pestana Zero"
+          cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../../palco-cifras.apk
+          keytool -printcert -jarfile ../../palco-cifras.apk | grep -q "Palco Cifras"
+          rm -f "$RUNNER_TEMP/palco.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: palco-cifras-apk
