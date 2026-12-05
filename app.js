@@ -145,6 +145,9 @@ const songById = id => D.songs.find(s => s.id === id);
 /* ================= Ícones ================= */
 /* Ícones Phosphor (duotone, MIT) */
 const ICP = {
+  lock: '<rect x="40" y="88" width="176" height="128" rx="8" class="d"/><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"/>',
+  mail: '<path d="M224,56l-96,88L32,56Z" class="d"/><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48Zm-20.57,16L128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"/>',
+  clock: '<circle cx="128" cy="128" r="96" class="d"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/>',
   band: '<path d="M192,32H64a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H192a8,8,0,0,0,8-8V40A8,8,0,0,0,192,32ZM128,184a32,32,0,1,1,32-32A32,32,0,0,1,128,184Z" class="d"/><path d="M192,24H64A16,16,0,0,0,48,40V216a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V40A16,16,0,0,0,192,24Zm0,192H64V40H192ZM116,76a12,12,0,1,1,12,12A12,12,0,0,1,116,76Zm12,116a40,40,0,1,0-40-40A40,40,0,0,0,128,192Zm0-64a24,24,0,1,1-24,24A24,24,0,0,1,128,128Z"/>',
   stop: '<path d="M208,56V200a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8H200A8,8,0,0,1,208,56Z" class="d"/><path d="M200,40H56A16,16,0,0,0,40,56V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,160H56V56H200V200Z"/>',
   flag: '<path d="M224,56v60c-19.89,17.23-38.23,18.39-56,13.48v-60C185.76,74.39,204.11,73.23,224,56ZM104,102.52v-60C86.24,37.61,67.89,38.77,48,56v60c19.89-17.22,38.23-18.39,56-13.48v60c21.62,6,42.38,21,64,27v-60c-21.62-6-42.38-21-64-27Z" class="d"/><path d="M227.32,48.75A8,8,0,0,0,218.76,50c-28,24.22-51.72,12.48-79.21-1.13C111.07,34.76,78.78,18.79,42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,28.49,14.09,60.77,30.06,96.79-1.13a8,8,0,0,0,2.76-6V56A8,8,0,0,0,227.32,48.75ZM216,71.6v40.65c-14,11.06-27,13.22-40,10.88V79.34A60.05,60.05,0,0,0,216,71.6Zm-56,3.76v43c-6.66-2.67-13.43-6-20.45-9.48-8.82-4.37-18-8.91-27.55-12.18v-43c6.66,2.66,13.43,6,20.45,9.48C141.27,67.55,150.46,72.09,160,75.36ZM96,48.91V92.69a60.06,60.06,0,0,0-40,7.75V59.78C70,48.72,83,46.57,96,48.91ZM86.58,152A60.06,60.06,0,0,0,56,160.43V119.78c14-11.06,27-13.22,40-10.88v43.8A65.61,65.61,0,0,0,86.58,152ZM112,156.67v-43c6.66,2.66,13.43,6,20.45,9.48,8.82,4.37,18,8.9,27.55,12.17v43c-6.66-2.67-13.43-6-20.45-9.48C130.73,164.47,121.54,159.94,112,156.67Zm64,26.45v-43.8a65.61,65.61,0,0,0,9.42.72A60.11,60.11,0,0,0,216,131.57v40.68C202,183.31,189,185.46,176,183.12Z"/>',
@@ -198,10 +201,18 @@ const ICP = {
   music: '<path d="M208,164a28,28,0,1,1-28-28A28,28,0,0,1,208,164ZM52,168a28,28,0,1,0,28,28A28,28,0,0,0,52,168Z" class="d"/><path d="M212.92,17.69a8,8,0,0,0-6.86-1.45l-128,32A8,8,0,0,0,72,56V166.08A36,36,0,1,0,88,196V110.25l112-28v51.83A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.69ZM52,216a20,20,0,1,1,20-20A20,20,0,0,1,52,216ZM88,93.75V62.25l112-28v31.5ZM180,184a20,20,0,1,1,20-20A20,20,0,0,1,180,184Z"/>',
   home: '<path d="M216,120v96H152V152H104v64H40V120a8,8,0,0,1,2.34-5.66l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,216,120Z" class="d"/><path d="M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z"/>'
 };
+function nogate() { return location.protocol === 'http:' && window.PZ_NOGATE === true; } // só para testes locais
+function accessOk() { return nogate() || !!(D.access && D.access.ok && Date.now() - (D.access.at || 0) < 14 * 864e5); }
+function isAdmin() { return !nogate() && !!(D.access && D.access.ok && D.access.role === 'admin'); }
 const I = (n, cls) => '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 256 256" aria-hidden="true">' + (ICP[n] || '') + '</svg>';
 function paintIcons(root) { $$('i[data-ic]', root || document).forEach(el => { el.outerHTML = I(el.dataset.ic); }); }
-const NAV = [['home', 'Início'], ['lib', 'Biblioteca'], ['curso', 'Curso'], ['sets', 'Repertórios'], ['faixas', 'Áudios', 'sliders'], ['banda', 'Acompanhamento', 'band'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
-$('#navd').innerHTML = NAV.map(([k, t, ic]) => `<a href="#${k}" data-nav="${k}" title="${t}" aria-label="${t}">${I(ic || k)}<span>${t}</span></a>`).join('');
+const NAV_BASE = [['home', 'Início'], ['lib', 'Biblioteca'], ['curso', 'Curso'], ['sets', 'Repertórios'], ['faixas', 'Áudios', 'sliders'], ['banda', 'Acompanhamento', 'band'], ['insights', 'Evolução'], ['tools', 'Ferramentas'], ['config', 'Ajustes']];
+function buildNav() {
+  const NAV = NAV_BASE.concat(isAdmin() ? [['gestao', 'Gestão', 'key']] : []);
+  $('#navd').innerHTML = NAV.map(([k, t, ic]) => `<a href="#${k}" data-nav="${k}" title="${t}" aria-label="${t}">${I(ic || k)}<span>${t}</span></a>`).join('');
+  const v = (location.hash.slice(1) || 'home').split('-')[0]; $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
+}
+buildNav();
 paintIcons();
 
 /* ================= Telas por cima (botão voltar do celular fecha) ================= */
@@ -242,6 +253,7 @@ const MENU = () => [
   ['Aprender', [['curso', 'Curso Método Palco', 'curso'], ['book', 'Dicionário do método', 'curso', { anchor: 'g-dic' }]]],
   ['Tocar', [['sliders', 'Controlador de áudio', 'faixas'], ['band', 'Acompanhamento (batida)', 'banda'], ['sets', 'Repertórios', 'sets'], ['insights', 'Sua evolução', 'insights']]],
   ['Ferramentas', [['metro', 'Metrônomo', 'tools', { anchor: 't-metro' }], ['tuner', 'Afinador', 'tools', { anchor: 't-tuner' }], ['book', 'Dicionário de acordes', 'tools', { anchor: 't-dict' }], ['mic', 'Gravar ensaio (áudio)', 'tools', { anchor: 't-rec' }]]],
+  ...(isAdmin() ? [['Administração', [['key', 'Gestão de acesso', 'gestao']]]] : []),
   ['Conta e ajustes', [['user', SY && SY.user ? 'Sua conta' : 'Entrar e sincronizar', 'config', { anchor: 'c-acct' }], ['key', 'Pedal, teclado e controles', 'config', { anchor: 'c-keys' }], ['head', 'Fone Bluetooth', 'config', { anchor: 'c-fone' }], ['cam', 'Câmera e gestos', 'config', { anchor: 'c-cam' }], ['palette', 'Aparência', 'config', { anchor: 'c-look' }], ['box', 'Backup', 'config', { anchor: 'c-backup' }], ['phone', 'Instalar o app', 'config', { anchor: 'c-install' }]]]
 ];
 function openDrawer() {
@@ -347,6 +359,7 @@ function routeView() {
   if (v === 'favoritas') return viewFav();
   if (v === 'banda') return viewBand();
   if (v === 'faixas') return viewFaixas();
+  if (v === 'gestao') return viewGestao();
   if (v === 'aula') return viewLesson(id || '1-1');
   if (v === 'teste') return viewTest(id || '1');
   return viewLib();
@@ -1510,7 +1523,8 @@ async function fetchCifraClub(url) {
   if (K && K.fetchCifra) {
     const res = await K.fetchCifra({ url });
     let d = null; try { d = JSON.parse(JSON.parse(res.raw)); } catch (e) {}
-    const r = d && d.h ? P.parseCifraClub(d.h) : null;
+    let okHost = false; try { okHost = /(^|\.)cifraclub\.com\.br$/.test(new URL(d.url).hostname); } catch (e) {}
+  const r = d && d.h && okHost ? P.parseCifraClub(d.h) : null;
     if (!r || !r.text.trim()) throw new Error('Não achei a cifra nessa página');
     if (d.ar) r.artist = d.ar;
     r.genre = genreFrom(d.bc, r.artist, r.title);
@@ -2162,7 +2176,7 @@ async function initAuth(force) {
       const u = session && session.user;
       const changed = (u && u.id) !== (SY.user && SY.user.id);
       SY.user = u || null; D.sync.wasIn = !!u; save(true);
-      if (changed && u) { syncNow(); if (location.hash === '#config') viewConfig(); }
+      if (changed && u) { accessCheck().then(ok => { if (ok) syncNow(); }); if (location.hash === '#config') viewConfig(); }
       if (!u) syncState('off');
     });
     const { data } = await sb.auth.getSession();
@@ -2182,7 +2196,7 @@ function localRecords() {
 }
 function hashOf(o) { const s = JSON.stringify(o); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); }
 async function syncNow() {
-  if (!SY.user || SY.busy) return;
+  if (!SY.user || SY.busy || !accessOk()) return;
   if (!navigator.onLine) return syncState('err');
   SY.busy = true; syncState('busy');
   try {
@@ -2253,7 +2267,7 @@ async function handleAuthUrl(url) {
     if (q.get('code')) { const { error } = await sb.auth.exchangeCodeForSession(q.get('code')); if (error) throw error; }
     else if (h.get('access_token')) { const { error } = await sb.auth.setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token') }); if (error) throw error; }
     else return;
-    toast('Conta conectada'); location.hash = 'config'; viewConfig();
+    toast('Conta conectada'); const ok = await accessCheck(true); if (ok) { location.hash = 'config'; viewConfig(); }
   } catch (e) { toast('Não consegui concluir o login: ' + ((e && e.message) || '')); }
 }
 window.addEventListener('pzurl', e => { handleAuthUrl(e.url || (e.detail && e.detail.url)); try { const k = PzKeys(); if (k) k.getUrl(); } catch (x) {} });
@@ -3021,8 +3035,131 @@ setTimeout(apkUpdateCheck, 2500);
     setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 600); }, Math.max(0, 1400 - (Date.now() - t0)));
   });
 })();
+/* ================= Acesso restrito: só quem o criador cadastrou ================= */
+const ACCESS_DAYS = 14; // sem internet, o acesso já verificado vale por até 14 dias
+if (!D.access) D.access = null;
+let GATE = { st: '', email: '' };
+function gateShow(st, email) {
+  GATE = { st, email: email || GATE.email };
+  let g = $('#gate');
+  if (!g) { g = document.createElement('div'); g.id = 'gate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); document.body.appendChild(g); g.addEventListener('click', gateClick); }
+  const em = GATE.email ? `<b>${esc(GATE.email)}</b>` : '';
+  const T = {
+    checking: [I('user'), 'Verificando seu acesso…', 'Só um instante.', ''],
+    login: [I('user'), 'Acesso restrito', 'O Palco Cifras é de uso exclusivo. Entre com a conta que foi cadastrada pelo Enio.',
+      `<button class="btn pri big wfull" data-g="google">${I('globe')} Entrar com Google</button><button class="btn big wfull" data-g="email">${I('mail')} Entrar com e-mail</button>`],
+    pending: [I('clock'), 'Pedido de acesso enviado', `A conta ${em} ainda não está liberada. O Enio recebeu seu pedido; assim que ele aprovar, toque em Verificar.`,
+      `<button class="btn pri big wfull" data-g="check">${I('next')} Verificar de novo</button><button class="btn big wfull" data-g="out">Entrar com outra conta</button>`],
+    denied: [I('lock'), 'Acesso não liberado', `A conta ${em} não tem permissão para usar o Palco Cifras. Fale com o Enio se achar que é um engano.`,
+      `<button class="btn big wfull" data-g="check">Verificar de novo</button><button class="btn big wfull" data-g="out">Entrar com outra conta</button>`],
+    blocked: [I('lock'), 'Acesso bloqueado', `O acesso da conta ${em} foi bloqueado pelo administrador.`,
+      `<button class="btn big wfull" data-g="out">Entrar com outra conta</button>`],
+    unverified: [I('mail'), 'Confirme seu e-mail', 'Abra o e-mail de confirmação e toque no link, depois volte aqui.', `<button class="btn pri big wfull" data-g="check">Já confirmei</button><button class="btn big wfull" data-g="out">Sair</button>`],
+    offline: [I('globe'), 'Sem conexão', 'Para verificar seu acesso é preciso internet só desta vez. Conecte e toque em Tentar de novo.', `<button class="btn pri big wfull" data-g="check">Tentar de novo</button>`]
+  }[st] || ['', '', '', ''];
+  g.innerHTML = `<div class="gbox"><img class="gic" src="icon.svg" alt=""><img class="gwm" src="img/wordmark-light.png" alt="Palco Cifras"><span class="gst">${T[0]}</span><h1>${T[1]}</h1><p>${T[2]}</p><div class="gact">${T[3]}</div>${st === 'checking' ? '<span class="spl-bar"><i></i></span>' : ''}</div>`;
+  g.hidden = false; document.body.classList.add('gated');
+}
+function gateHide() { const g = $('#gate'); if (g) g.hidden = true; document.body.classList.remove('gated'); }
+async function gateClick(e) {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  const k = b.dataset.g;
+  if (k === 'google') return loginGoogle();
+  if (k === 'email') return loginEmail();
+  if (k === 'check') return accessCheck(true);
+  if (k === 'out') { try { const sb = await loadSb(); await sb.auth.signOut(); } catch (x) {} SY.user = null; D.access = null; D.sync = { hashes: {} }; save(true); gateShow('login'); }
+}
+async function accessCheck(manual) {
+  if (nogate()) return true;
+  const cached = accessOk();
+  if (!cached || manual) gateShow('checking');
+  if (!navigator.onLine) { if (!cached) gateShow('offline'); return cached; }
+  try {
+    const sb = await loadSb(); await initAuth(true);
+    const { data: ses } = await sb.auth.getSession();
+    const u = ses && ses.session && ses.session.user;
+    if (!u) { D.access = null; save(true); gateShow('login'); buildNav(); return false; }
+    SY.user = u;
+    const { data, error } = await sb.rpc('pz_check_in');
+    if (error) throw error;
+    const st = data && data.status;
+    if (st === 'ok') {
+      const wasLocked = !cached;
+      D.access = { ok: true, role: data.role, email: data.email, at: Date.now() }; save(true); gateHide(); buildNav();
+      if (wasLocked) { toast('Bem-vindo, acesso liberado'); syncNow(); route(); }
+      return true;
+    }
+    D.access = { ok: false, role: null, email: data && data.email, at: Date.now() }; save(true); buildNav();
+    gateShow(st === 'signed_out' ? 'login' : st, data && data.email); return false;
+  } catch (e) {
+    // sem resposta do servidor: mantém o que já foi verificado
+    if (!cached) gateShow(navigator.onLine ? 'login' : 'offline');
+    else gateHide();
+    return cached;
+  }
+}
+
+/* ================= Gestão (só o criador / administradores) ================= */
+const GS = { data: null, busy: false };
+async function viewGestao() {
+  if (!isAdmin()) { main.innerHTML = `<section class="wrap narrow"><div class="empty">${I('lock')}<p>Só o administrador acessa a Gestão.</p></div></section>`; return; }
+  main.innerHTML = `<section class="wrap narrow gestao"><div class="head"><div><h1>Gestão de acesso</h1><p class="muted">Só entra no Palco Cifras quem estiver cadastrado aqui. Quem tentar entrar sem cadastro aparece em Pedidos.</p></div><button class="btn" id="gsRef">${I('next')} Atualizar</button></div>
+    <form class="gcard" id="gsAdd" autocomplete="off"><h2>${I('plus')} Cadastrar pessoa</h2>
+      <div class="gform"><input id="gsEmail" type="email" required placeholder="e-mail (o mesmo do login Google ou do e-mail)" inputmode="email" autocapitalize="off"><input id="gsName" placeholder="nome (opcional)" maxlength="60">
+      <select id="gsRole"><option value="user">Usuário</option><option value="admin">Administrador</option></select><button class="btn pri" type="submit">Liberar acesso</button></div></form>
+    <div id="gsBody"><p class="muted">Carregando…</p></div></section>`;
+  $('#gsRef').onclick = () => gsLoad();
+  $('#gsAdd').onsubmit = async e => {
+    e.preventDefault();
+    const em = $('#gsEmail').value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast('E-mail inválido');
+    if (await gsCall('pz_admin_save', { p_email: em, p_name: $('#gsName').value, p_role: $('#gsRole').value, p_status: 'active' })) { toast('Acesso liberado para ' + em); $('#gsEmail').value = ''; $('#gsName').value = ''; gsLoad(); }
+  };
+  $('#gsBody').onclick = gsClick;
+  gsLoad();
+}
+async function gsCall(fn, args) {
+  try { const sb = await loadSb(); const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data || true; }
+  catch (e) { toast((e && e.message) || 'Não deu certo agora'); return null; }
+}
+const gsWhen = t => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca';
+async function gsLoad() {
+  const d = await gsCall('pz_admin_list', {}); if (!d || location.hash !== '#gestao') return;
+  GS.data = d;
+  const me = (D.access && D.access.email) || '';
+  const reqs = d.requests || [], mem = d.members || [];
+  const pend = reqs.filter(r => r.status === 'pending'), den = reqs.filter(r => r.status === 'denied');
+  const badge = n => n ? `<span class="gbadge">${n}</span>` : '';
+  $('#gsBody').innerHTML = `
+    <div class="gcard"><h2>${I('clock')} Pedidos de acesso ${badge(pend.length)}</h2>
+      ${pend.length ? `<ul class="glist">${pend.map(r => `<li><span class="gav">${esc((r.name || r.email)[0].toUpperCase())}</span><div class="grow"><b>${esc(r.name || r.email)}</b><small>${esc(r.email)} · tentou ${r.tries}x · último ${gsWhen(r.last_try)}</small></div>
+        <button class="btn sm pri" data-gs="ok" data-u="${esc(r.user_id)}">Aprovar</button><button class="btn sm" data-gs="no" data-u="${esc(r.user_id)}">Recusar</button></li>`).join('')}</ul>` : '<p class="muted">Nenhum pedido esperando.</p>'}
+      ${den.length ? `<details class="gden"><summary>Recusados (${den.length})</summary><ul class="glist">${den.map(r => `<li><span class="gav off">${esc((r.name || r.email)[0].toUpperCase())}</span><div class="grow"><b>${esc(r.name || r.email)}</b><small>${esc(r.email)} · ${gsWhen(r.last_try)}</small></div><button class="btn sm" data-gs="ok" data-u="${esc(r.user_id)}">Aprovar</button></li>`).join('')}</ul></details>` : ''}
+    </div>
+    <div class="gcard"><h2>${I('user')} Pessoas com acesso ${badge(mem.filter(m => m.status === 'active').length)}</h2>
+      <ul class="glist">${mem.map(m => { const self = m.email === me, blk = m.status === 'blocked';
+        return `<li class="${blk ? 'blk' : ''}"><span class="gav${blk ? ' off' : ''}">${esc((m.name || m.email)[0].toUpperCase())}</span><div class="grow"><b>${esc(m.name || m.email)}${self ? ' (você)' : ''}</b><small>${esc(m.email)} · ${m.role === 'admin' ? 'Administrador' : 'Usuário'}${blk ? ' · <i class="gred">Bloqueado</i>' : ''} · visto ${gsWhen(m.last_seen)}</small></div>
+        ${self ? '' : `<button class="btn sm" data-gs="${blk ? 'unblock' : 'block'}" data-e="${esc(m.email)}">${blk ? 'Desbloquear' : 'Bloquear'}</button><button class="ib" data-gs="more" data-e="${esc(m.email)}" aria-label="Mais opções">${I('more')}</button>`}</li>`; }).join('')}</ul>
+    </div>
+    <p class="muted sm">Bloquear corta o acesso na hora em qualquer aparelho que estiver online; um aparelho sem internet perde o acesso em até ${ACCESS_DAYS} dias ou assim que conectar.</p>`;
+  const n = pend.length; const nb = $('[data-nav="gestao"]'); if (nb) nb.dataset.n = n || '';
+}
+async function gsClick(e) {
+  const b = e.target.closest('[data-gs]'); if (!b) return;
+  const k = b.dataset.gs, em = b.dataset.e, m = em && (GS.data.members || []).find(x => x.email === em);
+  if (k === 'ok' || k === 'no') { if (await gsCall('pz_admin_decide', { p_user: b.dataset.u, p_approve: k === 'ok' })) { toast(k === 'ok' ? 'Acesso aprovado' : 'Pedido recusado'); gsLoad(); } return; }
+  if (!m) return;
+  const saveM = async (role, status, msg) => { if (await gsCall('pz_admin_save', { p_email: m.email, p_name: m.name || '', p_role: role, p_status: status })) { toast(msg); gsLoad(); } };
+  if (k === 'block') { if (await modal({ title: 'Bloquear ' + (m.name || m.email) + '?', body: 'A pessoa perde o acesso ao app e à sincronização. Você pode desbloquear depois.', ok: 'Bloquear' })) saveM(m.role, 'blocked', 'Acesso bloqueado'); return; }
+  if (k === 'unblock') return saveM(m.role, 'active', 'Acesso liberado de novo');
+  if (k === 'more') sheetMenu(m.name || m.email, [
+    m.role === 'admin' ? ['user', 'Tornar usuário comum', () => saveM('user', m.status, 'Agora é usuário')] : ['key', 'Tornar administrador', async () => { if (await modal({ title: 'Tornar administrador?', body: 'Administradores também podem liberar, bloquear e remover pessoas.', ok: 'Tornar admin' })) saveM('admin', m.status, 'Agora é administrador'); }],
+    ['trash', 'Remover acesso', async () => { if (await modal({ title: 'Remover ' + m.email + '?', body: 'A pessoa sai da lista. Se tentar entrar de novo, aparece como pedido.', ok: 'Remover' })) { if (await gsCall('pz_admin_remove', { p_email: m.email })) { toast('Removido'); gsLoad(); } } }]
+  ]);
+}
 SYNC_READY = true;
 initAuth();
+accessCheck();
 if ('serviceWorker' in navigator) {
   if (isNative()) {
     // no APK os arquivos já estão no aparelho: sem cache extra, para cada atualização valer na hora
